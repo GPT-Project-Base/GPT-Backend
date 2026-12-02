@@ -5,7 +5,7 @@ import (
 )
 
 type Relation struct {
-	ID 				uint
+	gorm.Model
 	Observer 		uint
 	Observee		uint
 	Familiarity		uint

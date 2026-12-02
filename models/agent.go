@@ -4,8 +4,10 @@ import (
 	"gorm.io/gorm"
 )
 
-type Person struct {
-	ID 				uint
+type Agent struct {
+	gorm.Model
 	Willingness 	uint
 	Susceptibility	uint
+	Opinions		[]uint
+	Confidence 		[]uint
 }

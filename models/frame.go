@@ -5,7 +5,7 @@ import (
 )
 
 type Frame struct {
-	ID 				uint
+	gorm.Model
 	PersonID		uint
 	NodeID			uint
 	Frame			uint

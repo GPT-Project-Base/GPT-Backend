@@ -4,7 +4,7 @@ import (
 	"gorm.io/gorm"
 )
 
-type Environment struct {
-	ID 				uint
+type Space struct {
+	gorm.Model
 	Connecting		[]uint
 }
