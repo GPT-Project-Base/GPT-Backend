@@ -1,16 +1,28 @@
-package handlers
+package main
 
 import (
 	"net/http"
 	"time"
 	"github.com/gpt-backend/repositories"
+	"github.com/gpt-backend/database"
+	"github.com/gpt-backend/services"
+	"github.com/gpt-backend/handlers"
 )
 
 func NewMux(dbfile *string) *http.ServeMux{
-	db := 
-
-
 	mux := http.NewServeMux()
+
+	db, err := database.NewDatabase(dbfile)
+	if err != nil {
+
+	}
+
+	// Agent Registration
+	agentRepo := repositories.NewAgentRepo(db)
+	agentService := services.NewAgentService(*agentRepo)
+	handlers.RegisterAgentRoutes(mux, *agentService)
+
+
 	return mux
 }
 

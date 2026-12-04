@@ -7,3 +7,9 @@ import (
 type AgentRepo struct {
 	db	*gorm.DB
 }
+
+func NewAgentRepo(db *gorm.DB) *AgentRepo{
+	return &AgentRepo {
+		db,
+	}
+}
