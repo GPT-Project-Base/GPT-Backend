@@ -1,7 +1,6 @@
-package handlers
+package tests
 
 import (
-	"net/http/httptest"
 	"testing"
 )
 
