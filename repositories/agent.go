@@ -10,7 +10,6 @@ type AgentRepo struct {
 }
 
 func (r *AgentRepo) InsertAgent(agent *models.Agent) {
-
 	r.db.Create(agent)
 
 }

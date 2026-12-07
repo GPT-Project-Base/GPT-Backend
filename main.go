@@ -2,13 +2,13 @@ package main
 
 import (
 	"log"
-	"github.com/gpt-backend/handlers"
+	"github.com/gpt-backend/routes"
 )
 
 func main() {
 	filename := "main.db"
 
-	srv := handlers.NewServer(&filename)
+	srv := NewServer(&filename)
 
 	log.Fatal(srv.ListenAndServe())
 }

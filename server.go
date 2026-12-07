@@ -7,6 +7,7 @@ import (
 	"github.com/gpt-backend/database"
 	"github.com/gpt-backend/services"
 	"github.com/gpt-backend/handlers"
+	"github.com/gpt-backend/routes"
 )
 
 func NewMux(dbfile *string) *http.ServeMux{
@@ -20,13 +21,8 @@ func NewMux(dbfile *string) *http.ServeMux{
 	// Agent Registration
 	agentRepo 		:= repositories.NewAgentRepo(db)
 	agentService 	:= services.NewAgentService(*agentRepo)
-	handlers.RegisterAgentRoutes(mux, *agentService)
-
-	// Space Registration
-	spaceRepo 		:= repositories.NewSpaceRepo(db)
-	spaceService 	:= services.NewSpaceService(*spaceRepo)
-	handlers.RegisterS
-
+	agentHandler	:= handlers.NewAgentHandler(*agentService)
+	routes.RegisterAgentRoutes(mux, agentHandler)
 
 	return mux
 }

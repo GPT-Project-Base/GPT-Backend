@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"net/http"
-	"encoding/json"
 	"github.com/gpt-backend/services"
 )
 
@@ -11,11 +10,9 @@ type AgentHandler struct {
 }
 
 func (h *AgentHandler) createAgentHandler(w http.ResponseWriter, r *http.Request) {
-
-		h.service.CreateAgentService()
 }
 
-func newAgentHandler(agentService services.AgentService) *AgentHandler {
+func NewAgentHandler(agentService services.AgentService) *AgentHandler {
 	return &AgentHandler {
 		service: agentService,
 	}
