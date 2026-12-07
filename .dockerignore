@@ -1,0 +1,12 @@
+.git
+.github
+.env
+*.db
+*.test
+*.out
+gpt-backend
+coverage.*
+Dockerfile
+.dockerignore
+AGENTS.md
+TODO.md

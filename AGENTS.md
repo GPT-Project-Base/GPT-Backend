@@ -22,6 +22,15 @@ go vet ./...         # Optional static checks before submitting changes
 
 The `Makefile` also provides `setup`, `build`, `test`, and `run` targets, but some targets operate only on the root package. Prefer the `./...` commands above for full validation.
 
+Build and run the containerized application with:
+
+```sh
+docker build -t gpt-backend .
+docker run --rm -p 8080:8080 -v gpt-backend-data:/data gpt-backend
+```
+
+The multi-stage `Dockerfile` builds a static Linux binary and runs it as an unprivileged user on Alpine. The container listens on port 8080 and writes `main.db` under `/data`; mount a volume there to preserve SQLite data. Keep `.dockerignore` updated to exclude secrets, local databases, VCS metadata, and build artifacts from the build context.
+
 ## Project structure
 
 - `main.go`: process startup and default database filename.
@@ -34,6 +43,8 @@ The `Makefile` also provides `setup`, `build`, `test`, and `run` targets, but so
 - `handlers/`: HTTP request decoding, response encoding, and status handling.
 - `routes/`: endpoint registration on `http.ServeMux`.
 - `main_test.go`: HTTP-level tests using `httptest`.
+- `Dockerfile`: multi-stage static build and unprivileged Alpine runtime.
+- `.dockerignore`: excludes local state and artifacts from Docker build contexts.
 
 When adding an entity operation, keep responsibilities separated: define transport data in `dto`, persistence in `repositories`, domain behavior in `services`, HTTP behavior in `handlers`, and route registration in `routes`. Wire dependencies explicitly in server construction rather than introducing package-level mutable state.
 
