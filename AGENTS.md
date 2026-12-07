@@ -1,31 +1,58 @@
-# Agent Notes
+# AGENTS.md
 
-## Quick commands
-- `make setup` — run `go mod tidy`
-- `make build` — builds `./gpt-backend` from `main.go`
-- `make test` — runs `go test -v`
-- `make run` — runs `go run main.go`
+## Project overview
 
-## CI
-- Workflow: `.github/workflows/go.yml`.
-- Runs on push and PR to `main`.
-- Uses Go `1.26.11`.
-- Commands: `go build -v ./...` then `go test -v ./...`.
-- Note: CI builds all packages recursively (`./...`), while `make build` produces the `./gpt-backend` binary from `main.go`.
+GPT-Backend is an early-stage Go HTTP backend for agents, spaces, frames, and relations. It uses the standard library's `net/http` routing, GORM for persistence, and SQLite through `github.com/glebarez/sqlite`. The application entry point is `main.go`; the default server listens on `:8080` and uses `main.db`.
+
+Much of the code is still scaffolding. Preserve the intended layered design, complete incomplete implementations when required by a task, and do not assume that existing stubs establish correct behavior.
+
+## Commands
+
+Use the Go version declared in `go.mod` (currently Go 1.26.11).
+
+```sh
+go mod tidy          # Synchronize dependencies; only run when needed
+go build ./...       # Build every package (matches CI)
+go test -v ./...     # Run all tests (matches CI)
+go test -v ./... -run TestName
+go run .             # Start the application
+gofmt -w <files>     # Format modified Go files
+go vet ./...         # Optional static checks before submitting changes
+```
+
+The `Makefile` also provides `setup`, `build`, `test`, and `run` targets, but some targets operate only on the root package. Prefer the `./...` commands above for full validation.
 
 ## Project structure
-- Single Go module (`github.com/gpt-backend`), single `main` package.
-- Entrypoint: `main.go` → `main()` starts an HTTP server on `:8080`.
-- Wiring: `CreateServer(ctx, dbfile)` → `CreateAPIMux(ctx, dbfile)` → `CreateAPIEndpoints(mux, db)` + GORM/sqlite DB.
 
-## Database
-- Uses GORM with `github.com/glebarez/sqlite` (CGO-free sqlite).
-- Default DB file: `main.db` at repo root.
-- Tests use `test.db` (gitignored; a copy may already exist in the working tree).
+- `main.go`: process startup and default database filename.
+- `server.go`: HTTP server construction, dependency wiring, and timeouts.
+- `database/`: GORM/SQLite connection setup. A nil database filename selects shared in-memory SQLite.
+- `models/`: GORM persistence models for the core domain entities.
+- `dto/`: HTTP request/response types and conversions to and from models.
+- `repositories/`: database operations using `*gorm.DB`.
+- `services/`: domain operations between handlers and repositories.
+- `handlers/`: HTTP request decoding, response encoding, and status handling.
+- `routes/`: endpoint registration on `http.ServeMux`.
+- `main_test.go`: HTTP-level tests using `httptest`.
 
-## Testing
-- Tests build the mux via `CreateAPIMux(context.Background(), "test.db")` and use `httptest.NewRecorder`; no real server is started.
+When adding an entity operation, keep responsibilities separated: define transport data in `dto`, persistence in `repositories`, domain behavior in `services`, HTTP behavior in `handlers`, and route registration in `routes`. Wire dependencies explicitly in server construction rather than introducing package-level mutable state.
 
-## Notes
-- `Dockerfile` and `TODO.md` are currently empty; do not rely on them.
-- No lint config or README exists yet.
+## Coding conventions
+
+- Follow idiomatic Go and run `gofmt` on every modified Go file. Group imports into standard-library and third-party/project sections.
+- Use descriptive names without redundant suffixes such as `Service` on individual methods; retain existing exported APIs unless a change requires otherwise.
+- Accept dependencies through constructors and keep database access out of handlers. Pass `context.Context` through request-driven operations when adding or refactoring APIs.
+- Return and handle errors at every layer. Do not ignore errors from GORM, JSON encoding/decoding, or database initialization; translate failures into appropriate HTTP responses at the handler boundary.
+- Validate and decode request bodies in handlers, reject malformed input, set JSON response content types, and choose explicit status codes. Do not leak internal errors or secrets to clients.
+- Keep transport DTOs separate from GORM models. Be deliberate about JSON field names and persistence tags, especially for slices and relationships that SQLite cannot store directly without serialization or association handling.
+- Use GORM migrations or schema initialization deliberately; do not assume opening a database creates tables.
+- Keep changes focused and dependency additions minimal. Update `go.mod`/`go.sum` only through Go module commands.
+- Do not commit `.env`, SQLite databases, coverage artifacts, or built binaries.
+
+## Testing guidance
+
+- Add `*_test.go` files beside the package under test. Use table-driven tests for validation and error cases.
+- Test HTTP behavior with `net/http/httptest`, including method, status code, response body, and malformed input where relevant.
+- Use isolated or shared in-memory SQLite databases for repository/integration tests; never depend on a developer's local `main.db`.
+- Cover both successful operations and propagated failures. Avoid global test servers or databases that introduce cross-test state.
+- Before finishing, run `gofmt`, `go build ./...`, and `go test -v ./...`. CI runs the same build and test commands on pushes and pull requests to `main`.
