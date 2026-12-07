@@ -1,16 +1,17 @@
 package services
 
 import (
-	"github.com/gpt-backend/repositories"
 	"github.com/gpt-backend/models"
-	"context"
+	"github.com/gpt-backend/repositories"
 )
 
 type AgentService struct {
 	repo		repositories.AgentRepo
 }
 
-func (s *AgentService) CreateAgent(ctx context.Context, agent *models.Agent) (models.Agent, error) {
+func (s *AgentService) CreateAgentService(m *models.Agent) {
+
+	s.repo.
 
 }
 

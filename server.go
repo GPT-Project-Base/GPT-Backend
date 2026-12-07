@@ -18,9 +18,14 @@ func NewMux(dbfile *string) *http.ServeMux{
 	}
 
 	// Agent Registration
-	agentRepo := repositories.NewAgentRepo(db)
-	agentService := services.NewAgentService(*agentRepo)
+	agentRepo 		:= repositories.NewAgentRepo(db)
+	agentService 	:= services.NewAgentService(*agentRepo)
 	handlers.RegisterAgentRoutes(mux, *agentService)
+
+	// Space Registration
+	spaceRepo 		:= repositories.NewSpaceRepo(db)
+	spaceService 	:= services.NewSpaceService(*spaceRepo)
+	handlers.RegisterS
 
 
 	return mux

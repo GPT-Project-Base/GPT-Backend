@@ -7,3 +7,10 @@ import (
 type FrameRepo struct {
 	db *gorm.DB
 }
+
+
+func NewFrameRepo(db *gorm.DB) *FrameRepo{
+	return &FrameRepo {
+		db,
+	}
+}

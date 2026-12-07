@@ -6,5 +6,5 @@ import (
 
 type Space struct {
 	gorm.Model
-	Connecting		[]uint
+	Links		[]uint `json:"links"`
 }

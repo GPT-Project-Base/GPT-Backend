@@ -6,8 +6,8 @@ import (
 
 type Relation struct {
 	gorm.Model
-	Observer 		uint
-	Observee		uint
-	Familiarity		uint
-	Judgment		uint
+	Observer 		uint	`json:"observer"`
+	Observee		uint	`json:"observee"`
+	Familiarity		uint	`json:"familiarity"`
+	Judgment		uint	`json:"judgment"`
 }

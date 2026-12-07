@@ -6,8 +6,8 @@ import (
 
 type Frame struct {
 	gorm.Model
-	PersonID		uint
-	NodeID			uint
-	Frame			uint
-	InterID			uint
+	Agent			uint	`json:"agent"`
+	Space			uint	`json:"space"`
+	Interaction		uint	`json:"interaction"`
+	Frame			uint	`json:"frame"`
 }

@@ -6,8 +6,9 @@ import (
 
 type Agent struct {
 	gorm.Model
-	Willingness 	uint
-	Susceptibility	uint
-	Opinions		[]uint
-	Confidence 		[]uint
+	Name			string 		`json:"name"`
+	Willingness 	uint		`json:"willingness"`
+	Susceptibility	uint		`json:"susceptibility"`
+	Opinions		[]uint		`json:"opinions"`
+	Confidence 		[]uint		`json:"confidence"`
 }
