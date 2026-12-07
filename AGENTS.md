@@ -6,6 +6,10 @@ GPT-Backend is an early-stage Go HTTP backend for agents, spaces, frames, and re
 
 Much of the code is still scaffolding. Preserve the intended layered design, complete incomplete implementations when required by a task, and do not assume that existing stubs establish correct behavior.
 
+## Task backlog
+
+- `TODO.md` is the backlog for tasks to perform. Check it for outstanding work and keep task statuses current as work is completed. The file follows the [Todo.md format](https://github.com/todomd/todo.md); preserve that format when completing tasks.
+
 ## Commands
 
 Use the Go version declared in `go.mod` (currently Go 1.26.11).
@@ -59,6 +63,16 @@ When adding an entity operation, keep responsibilities separated: define transpo
 - Use GORM migrations or schema initialization deliberately; do not assume opening a database creates tables.
 - Keep changes focused and dependency additions minimal. Update `go.mod`/`go.sum` only through Go module commands.
 - Do not commit `.env`, SQLite databases, coverage artifacts, or built binaries.
+
+## Commit policy
+
+Write commit messages according to the [Conventional Commits 1.0.0 specification](https://www.conventionalcommits.org/en/v1.0.0/#specification).
+
+- Use the format `<type>[optional scope]: <description>`, for example `feat(agents): add create endpoint` or `fix(database): handle connection errors`.
+- Use `feat` for new features and `fix` for bug fixes. Other useful types include `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, and `revert`.
+- Keep the description concise and imperative, without a trailing period. Use an optional body to explain context, motivation, or implementation details that are not clear from the subject.
+- Keep each commit focused on one logical change and separate unrelated cleanup when practical.
+- Indicate breaking changes by adding `!` after the type or scope, such as `feat(api)!: change agent response fields`, and include a `BREAKING CHANGE:` footer explaining the impact and any required migration.
 
 ## Testing guidance
 
