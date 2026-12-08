@@ -30,6 +30,7 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 4. Run `gofmt` on every modified Go file.
 5. Before finishing, run `go build ./...` and `go test -v ./...`; these are the same package patterns used by CI.
 6. Review and update `AGENTS.md` as required above.
+7. After completing the task, follow the commit approval workflow below for the current staged changes.
 
 ## Project structure
 
@@ -122,6 +123,15 @@ docker compose up --build
 The image builds a static Linux binary and runs as an unprivileged user on Alpine. The container listens on port 8080 and writes `main.db` under `/data`; mount a volume there to preserve data. Keep `.dockerignore` current so secrets, local databases, VCS metadata, and build artifacts stay out of the build context.
 
 ## Commits
+
+### Post-task approval workflow
+
+- After every completed task, inspect the current staged changes and draft an appropriate commit message in the chat.
+- Present the proposed message and wait for explicit manual approval. Do not commit before receiving that approval.
+- Once approved, commit the staged changes using the approved message. Do not include unrelated unstaged changes.
+- If there are no staged changes, report that fact and do not create an empty commit.
+
+### Message format
 
 Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) with the format `<type>[optional scope]: <description>`, such as `feat(agents): add create endpoint` or `fix(database): handle connection errors`.
 
