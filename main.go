@@ -1,9 +1,6 @@
 package main
 
-import (
-	"log"
-	"github.com/gpt-backend/routes"
-)
+import "log"
 
 func main() {
 	filename := "main.db"
