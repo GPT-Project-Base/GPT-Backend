@@ -14,6 +14,7 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 - Before finishing any task, review this document against the resulting code and update descriptions of the architecture, implemented behavior, endpoints, project structure, commands, tests, conventions, or workflows affected by the change.
 - Keep this file grounded in the current files on disk. Do not describe planned or stubbed behavior as implemented, and remove guidance that no longer applies.
 - This requirement also applies to documentation-only and small changes. When no existing section needs a wording change, still review the document and record any new relevant project information here.
+- Keep `README.md` consistent with the project as well. Whenever a change invalidates its instructions—including prerequisites, Compose commands, service names, ports, endpoints, persistence, startup, shutdown, or cleanup—update `README.md` in the same task and commit.
 
 ## Communication and prompt quality
 
