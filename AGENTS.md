@@ -45,7 +45,8 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 - `routes/`: endpoint registration on `http.ServeMux`.
 - `Dockerfile`: multi-stage static build and unprivileged Alpine runtime.
 - `compose.yaml`: container configuration with a persistent `/data` volume.
-- `.github/workflows/go.yml`: CI build and test workflow.
+- `.github/workflows/go.yml`: Branch-scoped CI build and test workflow.
+- `.github/workflows/fulltest.yml`: Push-triggered full validation workflow covering formatting, builds, tests, static analysis, and Docker E2E tests.
 - `e2e/container_test.go`: Docker-backed end-to-end tests behind the `e2e` build tag; `TestMain` builds and starts an isolated container before running HTTP CRUD tests.
 
 When adding an entity operation, implement the appropriate DTO, repository, service, handler, and route responsibilities, then wire its dependencies explicitly in `server.go`. Do not introduce package-level mutable dependencies.
@@ -113,6 +114,8 @@ go test -v -tags=e2e ./e2e  # Build and run Docker-backed end-to-end tests
 ```
 
 The `Makefile` provides `setup`, `build`, `test`, and `run` targets, but some targets operate only on the root package or `main.go`. Prefer the `./...` commands above for full validation and `go run .` so all root-package files are included.
+
+The `fulltest.yml` workflow runs on every push. It requires a clean repository-wide `gofmt -l .` check, then runs the build, standard tests, standard and E2E-tagged `go vet` checks, and the Docker E2E suite. Docker must be available when reproducing the complete workflow locally.
 
 ### Containers
 

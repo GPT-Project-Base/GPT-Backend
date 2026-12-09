@@ -1,0 +1,46 @@
+name: Full Test Suite
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Check formatting
+        shell: bash
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [[ -n "$unformatted" ]]; then
+            echo "::error::The following Go files need gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Build all packages
+        run: go build -v ./...
+
+      - name: Run unit and integration tests
+        run: go test -v ./...
+
+      - name: Run static analysis
+        run: |
+          go vet ./...
+          go vet -tags=e2e ./e2e
+
+      - name: Run Docker end-to-end tests
+        run: go test -v -tags=e2e ./e2e
