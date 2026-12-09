@@ -1,0 +1,14 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gpt-backend:latest
+    ports:
+      - "8080:8080"
+    volumes:
+      - gpt-backend-data:/data
+    restart: unless-stopped
+
+volumes:
+  gpt-backend-data:

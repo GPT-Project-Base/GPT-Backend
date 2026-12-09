@@ -1,0 +1,256 @@
+//go:build e2e
+
+package e2e_test
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+)
+
+var (
+	baseURL    string
+	httpClient = &http.Client{Timeout: 5 * time.Second}
+)
+
+func TestMain(m *testing.M) {
+	os.Exit(runContainerTests(m))
+}
+
+func runContainerTests(m *testing.M) int {
+	root, err := filepath.Abs("..")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "resolve repository root: %v\n", err)
+		return 1
+	}
+
+	suffix := fmt.Sprintf("%d-%d", os.Getpid(), time.Now().UnixNano())
+	image := "gpt-backend-e2e:" + suffix
+	container := "gpt-backend-e2e-" + suffix
+
+	if err := runDocker(root, "build", "--tag", image, "."); err != nil {
+		return 1
+	}
+	defer func() {
+		if err := runDocker(root, "image", "rm", "--force", image); err != nil {
+			fmt.Fprintf(os.Stderr, "remove E2E image: %v\n", err)
+		}
+	}()
+
+	if err := runDocker(root, "run", "--detach", "--name", container, "--publish", "127.0.0.1::8080", image); err != nil {
+		return 1
+	}
+	defer func() {
+		if err := runDocker(root, "rm", "--force", "--volumes", container); err != nil {
+			fmt.Fprintf(os.Stderr, "remove E2E container: %v\n", err)
+		}
+	}()
+
+	address, err := dockerOutput(root, "port", container, "8080/tcp")
+	if err != nil {
+		return 1
+	}
+	baseURL = "http://" + strings.TrimSpace(address)
+
+	if err := waitForServer(baseURL, 30*time.Second); err != nil {
+		fmt.Fprintf(os.Stderr, "container did not become ready: %v\n", err)
+		printContainerLogs(root, container)
+		return 1
+	}
+
+	code := m.Run()
+	if code != 0 {
+		printContainerLogs(root, container)
+	}
+	return code
+}
+
+func runDocker(directory string, arguments ...string) error {
+	command := exec.Command("docker", arguments...)
+	command.Dir = directory
+	command.Stdout = os.Stdout
+	command.Stderr = os.Stderr
+	if err := command.Run(); err != nil {
+		return fmt.Errorf("docker %s: %w", strings.Join(arguments, " "), err)
+	}
+	return nil
+}
+
+func dockerOutput(directory string, arguments ...string) (string, error) {
+	command := exec.Command("docker", arguments...)
+	command.Dir = directory
+	output, err := command.CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("docker %s: %w: %s", strings.Join(arguments, " "), err, strings.TrimSpace(string(output)))
+	}
+	return string(output), nil
+}
+
+func printContainerLogs(directory, container string) {
+	output, err := dockerOutput(directory, "logs", container)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "read container logs: %v\n", err)
+		return
+	}
+	fmt.Fprintf(os.Stderr, "Container logs:\n%s\n", output)
+}
+
+func waitForServer(url string, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	var lastErr error
+
+	for time.Now().Before(deadline) {
+		request, err := http.NewRequest(http.MethodGet, url+"/agent/0", nil)
+		if err != nil {
+			return err
+		}
+		response, err := httpClient.Do(request)
+		if err == nil {
+			_, readErr := io.Copy(io.Discard, response.Body)
+			closeErr := response.Body.Close()
+			if response.StatusCode == http.StatusBadRequest && readErr == nil && closeErr == nil {
+				return nil
+			}
+			lastErr = fmt.Errorf("readiness status = %d, want %d", response.StatusCode, http.StatusBadRequest)
+		} else {
+			lastErr = err
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+
+	return fmt.Errorf("timeout after %s: %w", timeout, lastErr)
+}
+
+type containerCRUDCase struct {
+	name        string
+	path        string
+	createBody  string
+	updateBody  string
+	createdJSON string
+	updatedJSON string
+}
+
+func TestContainerCRUD(t *testing.T) {
+	tests := []containerCRUDCase{
+		{
+			name:        "agent",
+			path:        "/agent",
+			createBody:  `{"name":"before","willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
+			updateBody:  `{"name":"after","willingness":0,"opinions":[7],"confidence":[]}`,
+			createdJSON: `{"id":1,"name":"before","willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
+			updatedJSON: `{"id":1,"name":"after","willingness":0,"susceptibility":2,"opinions":[7],"confidence":[]}`,
+		},
+		{
+			name:        "frame",
+			path:        "/frame",
+			createBody:  `{"agent":1,"space":2,"interaction":3,"frame":4}`,
+			updateBody:  `{"agent":5,"interaction":0}`,
+			createdJSON: `{"id":1,"agent":1,"space":2,"interaction":3,"frame":4}`,
+			updatedJSON: `{"id":1,"agent":5,"space":2,"interaction":0,"frame":4}`,
+		},
+		{
+			name:        "relation",
+			path:        "/relation",
+			createBody:  `{"observer":1,"observee":2,"familiarity":3,"judgment":4}`,
+			updateBody:  `{"observer":5,"familiarity":0}`,
+			createdJSON: `{"id":1,"observer":1,"observee":2,"familiarity":3,"judgment":4}`,
+			updatedJSON: `{"id":1,"observer":5,"observee":2,"familiarity":0,"judgment":4}`,
+		},
+		{
+			name:        "space",
+			path:        "/space",
+			createBody:  `{"links":[1,2]}`,
+			updateBody:  `{"links":[]}`,
+			createdJSON: `{"id":1,"links":[1,2]}`,
+			updatedJSON: `{"id":1,"links":[]}`,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			body := request(t, http.MethodPost, test.path, test.createBody, http.StatusCreated)
+			assertEmptyBody(t, body)
+
+			body = request(t, http.MethodGet, test.path+"/1", "", http.StatusOK)
+			assertJSONBody(t, body, test.createdJSON)
+
+			body = request(t, http.MethodPatch, test.path+"/1", test.updateBody, http.StatusNoContent)
+			assertEmptyBody(t, body)
+
+			body = request(t, http.MethodGet, test.path+"/1", "", http.StatusOK)
+			assertJSONBody(t, body, test.updatedJSON)
+
+			body = request(t, http.MethodDelete, test.path+"/1", "", http.StatusNoContent)
+			assertEmptyBody(t, body)
+			request(t, http.MethodGet, test.path+"/1", "", http.StatusNotFound)
+		})
+	}
+}
+
+func TestContainerValidation(t *testing.T) {
+	request(t, http.MethodPost, "/agent", "{", http.StatusBadRequest)
+	request(t, http.MethodGet, "/agent/not-a-number", "", http.StatusBadRequest)
+	request(t, http.MethodGet, "/agent/999999", "", http.StatusNotFound)
+}
+
+func request(t *testing.T, method, path, body string, expectedStatus int) []byte {
+	t.Helper()
+
+	httpRequest, err := http.NewRequest(method, baseURL+path, strings.NewReader(body))
+	if err != nil {
+		t.Fatalf("create %s %s request: %v", method, path, err)
+	}
+	if body != "" {
+		httpRequest.Header.Set("Content-Type", "application/json")
+	}
+
+	response, err := httpClient.Do(httpRequest)
+	if err != nil {
+		t.Fatalf("perform %s %s: %v", method, path, err)
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatalf("read %s %s response: %v", method, path, err)
+	}
+	if response.StatusCode != expectedStatus {
+		t.Fatalf("%s %s status = %d, want %d; body = %q", method, path, response.StatusCode, expectedStatus, responseBody)
+	}
+	if expectedStatus == http.StatusOK && response.Header.Get("Content-Type") != "application/json" {
+		t.Fatalf("%s %s Content-Type = %q, want application/json", method, path, response.Header.Get("Content-Type"))
+	}
+
+	return responseBody
+}
+
+func assertEmptyBody(t *testing.T, body []byte) {
+	t.Helper()
+	if len(body) != 0 {
+		t.Fatalf("body = %q, want empty body", body)
+	}
+}
+
+func assertJSONBody(t *testing.T, body []byte, expected string) {
+	t.Helper()
+
+	var got any
+	if err := json.Unmarshal(body, &got); err != nil {
+		t.Fatalf("decode response JSON: %v", err)
+	}
+	var want any
+	if err := json.Unmarshal([]byte(expected), &want); err != nil {
+		t.Fatalf("decode expected JSON: %v", err)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("JSON response = %s, want %s", body, expected)
+	}
+}

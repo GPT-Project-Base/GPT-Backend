@@ -3,30 +3,41 @@ package main
 import (
 	"net/http"
 	"time"
-	"github.com/gpt-backend/repositories"
+
 	"github.com/gpt-backend/database"
-	"github.com/gpt-backend/services"
 	"github.com/gpt-backend/handlers"
+	"github.com/gpt-backend/repositories"
+	"github.com/gpt-backend/routes"
+	"github.com/gpt-backend/services"
 )
 
-func NewMux(dbfile *string) *http.ServeMux{
+func NewMux(dbfile *string) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	db, err := database.NewDatabase(dbfile)
 	if err != nil {
-
+		panic(err)
 	}
 
-	// Agent Registration
-	agentRepo 		:= repositories.NewAgentRepo(db)
-	agentService 	:= services.NewAgentService(*agentRepo)
-	handlers.RegisterAgentRoutes(mux, *agentService)
+	agentRepo := repositories.NewAgentRepo(db)
+	agentService := services.NewAgentService(*agentRepo)
+	agentHandler := handlers.NewAgentHandler(*agentService)
+	routes.RegisterAgentMux(mux, agentHandler)
 
-	// Space Registration
-	spaceRepo 		:= repositories.NewSpaceRepo(db)
-	spaceService 	:= services.NewSpaceService(*spaceRepo)
-	handlers.RegisterS
+	frameRepo := repositories.NewFrameRepo(db)
+	frameService := services.NewFrameService(*frameRepo)
+	frameHandler := handlers.NewFrameHandler(*frameService)
+	routes.RegisterFrameMux(mux, frameHandler)
 
+	relationRepo := repositories.NewRelationRepo(db)
+	relationService := services.NewRelationService(*relationRepo)
+	relationHandler := handlers.NewRelationHandler(*relationService)
+	routes.RegisterRelationMux(mux, relationHandler)
+
+	spaceRepo := repositories.NewSpaceRepo(db)
+	spaceService := services.NewSpaceService(*spaceRepo)
+	spaceHandler := handlers.NewSpaceHandler(*spaceService)
+	routes.RegisterSpaceMux(mux, spaceHandler)
 
 	return mux
 }
@@ -45,4 +56,3 @@ func NewServer(dbfile *string) *http.Server {
 
 	return srv
 }
-
