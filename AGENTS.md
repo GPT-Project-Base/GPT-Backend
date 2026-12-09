@@ -45,7 +45,6 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 - `routes/`: endpoint registration on `http.ServeMux`.
 - `Dockerfile`: multi-stage static build and unprivileged Alpine runtime.
 - `compose.yaml`: container configuration with a persistent `/data` volume.
-- `.github/workflows/go.yml`: Branch-scoped CI build and test workflow.
 - `.github/workflows/fulltest.yml`: Push-triggered full validation workflow covering formatting, builds, tests, static analysis, and Docker E2E tests.
 - `e2e/container_test.go`: Docker-backed end-to-end tests behind the `e2e` build tag; `TestMain` builds and starts an isolated container before running HTTP CRUD tests.
 
