@@ -14,6 +14,7 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 - Before finishing any task, review this document against the resulting code and update descriptions of the architecture, implemented behavior, endpoints, project structure, commands, tests, conventions, or workflows affected by the change.
 - Keep this file grounded in the current files on disk. Do not describe planned or stubbed behavior as implemented, and remove guidance that no longer applies.
 - This requirement also applies to documentation-only and small changes. When no existing section needs a wording change, still review the document and record any new relevant project information here.
+- Keep `README.md` consistent with the project as well. Whenever a change invalidates its instructions—including prerequisites, Compose commands, service names, ports, endpoints, persistence, startup, shutdown, or cleanup—update `README.md` in the same task and commit.
 
 ## Communication and prompt quality
 
@@ -34,6 +35,7 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 
 ## Project structure
 
+- `README.md`: Local Docker Compose setup, lifecycle commands, endpoint overview, and data-reset instructions.
 - `main.go`: process entry point and default SQLite filename.
 - `server.go`: HTTP server construction, dependency wiring, routes, and timeouts.
 - `database/`: GORM/SQLite connection setup.
@@ -117,6 +119,8 @@ The `Makefile` provides `setup`, `build`, `test`, and `run` targets, but some ta
 The `fulltest.yml` workflow runs on every push. It requires a clean repository-wide `gofmt -l .` check, then runs the build, standard tests, standard and E2E-tagged `go vet` checks, and the Docker E2E suite. Docker must be available when reproducing the complete workflow locally.
 
 ### Containers
+
+See `README.md` for the full local Compose workflow, including logs, detached mode, persistence, and volume cleanup.
 
 ```sh
 docker build -t gpt-backend .
