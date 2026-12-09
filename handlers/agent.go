@@ -11,7 +11,7 @@ type AgentHandler struct {
 	service services.AgentService
 }
 
-func (h *AgentHandler) createHandler(w http.ResponseWriter, r *http.Request) {
+func (h *AgentHandler) CreateHandler(w http.ResponseWriter, r *http.Request) {
 	var request dto.AgentCreate
 	if !decodeJSON(w, r, &request) {
 		return
@@ -26,7 +26,7 @@ func (h *AgentHandler) createHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
-func (h *AgentHandler) getOneByIdHandler(w http.ResponseWriter, r *http.Request) {
+func (h *AgentHandler) GetOneByIdHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return
@@ -41,7 +41,7 @@ func (h *AgentHandler) getOneByIdHandler(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusOK, dto.NewAgentResponse(agent))
 }
 
-func (h *AgentHandler) updateHandler(w http.ResponseWriter, r *http.Request) {
+func (h *AgentHandler) UpdateHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return
@@ -67,7 +67,7 @@ func (h *AgentHandler) updateHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *AgentHandler) deleteOneByIdHandler(w http.ResponseWriter, r *http.Request) {
+func (h *AgentHandler) DeleteOneByIdHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return

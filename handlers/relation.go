@@ -7,11 +7,11 @@ import (
 	"github.com/gpt-backend/services"
 )
 
-type relationHandler struct {
+type RelationHandler struct {
 	relationService services.RelationService
 }
 
-func (h *relationHandler) createHandler(w http.ResponseWriter, r *http.Request) {
+func (h *RelationHandler) CreateHandler(w http.ResponseWriter, r *http.Request) {
 	var request dto.RelationCreate
 	if !decodeJSON(w, r, &request) {
 		return
@@ -26,7 +26,7 @@ func (h *relationHandler) createHandler(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusCreated)
 }
 
-func (h *relationHandler) getOneByIdHandler(w http.ResponseWriter, r *http.Request) {
+func (h *RelationHandler) GetOneByIdHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return
@@ -41,7 +41,7 @@ func (h *relationHandler) getOneByIdHandler(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, http.StatusOK, dto.NewRelationResponse(relation))
 }
 
-func (h *relationHandler) updateHandler(w http.ResponseWriter, r *http.Request) {
+func (h *RelationHandler) UpdateHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return
@@ -67,7 +67,7 @@ func (h *relationHandler) updateHandler(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *relationHandler) deleteOneByIdHandler(w http.ResponseWriter, r *http.Request) {
+func (h *RelationHandler) DeleteOneByIdHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return
@@ -85,8 +85,8 @@ func (h *relationHandler) deleteOneByIdHandler(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func newRelationHandler(relationService services.RelationService) *relationHandler {
-	return &relationHandler{
+func NewRelationHandler(relationService services.RelationService) *RelationHandler {
+	return &RelationHandler{
 		relationService: relationService,
 	}
 }

@@ -7,11 +7,11 @@ import (
 	"github.com/gpt-backend/services"
 )
 
-type spaceHandler struct {
+type SpaceHandler struct {
 	spaceService services.SpaceService
 }
 
-func (h *spaceHandler) createHandler(w http.ResponseWriter, r *http.Request) {
+func (h *SpaceHandler) CreateHandler(w http.ResponseWriter, r *http.Request) {
 	var request dto.SpaceCreate
 	if !decodeJSON(w, r, &request) {
 		return
@@ -26,7 +26,7 @@ func (h *spaceHandler) createHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
-func (h *spaceHandler) getOneByIdHandler(w http.ResponseWriter, r *http.Request) {
+func (h *SpaceHandler) GetOneByIdHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return
@@ -41,7 +41,7 @@ func (h *spaceHandler) getOneByIdHandler(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusOK, dto.NewSpaceResponse(space))
 }
 
-func (h *spaceHandler) updateHandler(w http.ResponseWriter, r *http.Request) {
+func (h *SpaceHandler) UpdateHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return
@@ -67,7 +67,7 @@ func (h *spaceHandler) updateHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *spaceHandler) deleteOneByIdHandler(w http.ResponseWriter, r *http.Request) {
+func (h *SpaceHandler) DeleteOneByIdHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return
@@ -85,8 +85,8 @@ func (h *spaceHandler) deleteOneByIdHandler(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func newSpaceHandler(spaceService services.SpaceService) *spaceHandler {
-	return &spaceHandler{
+func NewSpaceHandler(spaceService services.SpaceService) *SpaceHandler {
+	return &SpaceHandler{
 		spaceService: spaceService,
 	}
 }

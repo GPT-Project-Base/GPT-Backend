@@ -7,11 +7,11 @@ import (
 	"github.com/gpt-backend/services"
 )
 
-type frameHandler struct {
+type FrameHandler struct {
 	frameService services.FrameService
 }
 
-func (h *frameHandler) createHandler(w http.ResponseWriter, r *http.Request) {
+func (h *FrameHandler) CreateHandler(w http.ResponseWriter, r *http.Request) {
 	var request dto.FrameCreate
 	if !decodeJSON(w, r, &request) {
 		return
@@ -26,7 +26,7 @@ func (h *frameHandler) createHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 }
 
-func (h *frameHandler) getOneByIdHandler(w http.ResponseWriter, r *http.Request) {
+func (h *FrameHandler) GetOneByIdHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return
@@ -41,7 +41,7 @@ func (h *frameHandler) getOneByIdHandler(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusOK, dto.NewFrameResponse(frame))
 }
 
-func (h *frameHandler) updateHandler(w http.ResponseWriter, r *http.Request) {
+func (h *FrameHandler) UpdateHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return
@@ -67,7 +67,7 @@ func (h *frameHandler) updateHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *frameHandler) deleteOneByIdHandler(w http.ResponseWriter, r *http.Request) {
+func (h *FrameHandler) DeleteOneByIdHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
 		return
@@ -85,8 +85,8 @@ func (h *frameHandler) deleteOneByIdHandler(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func newFrameHandler(frameService services.FrameService) *frameHandler {
-	return &frameHandler{
+func NewFrameHandler(frameService services.FrameService) *FrameHandler {
+	return &FrameHandler{
 		frameService: frameService,
 	}
 }

@@ -141,7 +141,7 @@ func TestAgentHandlers(t *testing.T) {
 			repo := repositories.NewAgentRepo(db)
 			service := services.NewAgentService(*repo)
 			handler := NewAgentHandler(*service)
-			return handlerSet{create: handler.createHandler, update: handler.updateHandler, get: handler.getOneByIdHandler, delete: handler.deleteOneByIdHandler}
+			return handlerSet{create: handler.CreateHandler, update: handler.UpdateHandler, get: handler.GetOneByIdHandler, delete: handler.DeleteOneByIdHandler}
 		},
 		createBody:  `{"name":"before","willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
 		updateBody:  `{"name":"after","willingness":0,"opinions":[7],"confidence":[]}`,
@@ -156,8 +156,8 @@ func TestFrameHandlers(t *testing.T) {
 		newHandlers: func(db *gorm.DB) handlerSet {
 			repo := repositories.NewFrameRepo(db)
 			service := services.NewFrameService(*repo)
-			handler := newFrameHandler(*service)
-			return handlerSet{create: handler.createHandler, update: handler.updateHandler, get: handler.getOneByIdHandler, delete: handler.deleteOneByIdHandler}
+			handler := NewFrameHandler(*service)
+			return handlerSet{create: handler.CreateHandler, update: handler.UpdateHandler, get: handler.GetOneByIdHandler, delete: handler.DeleteOneByIdHandler}
 		},
 		createBody:  `{"agent":1,"space":2,"interaction":3,"frame":4}`,
 		updateBody:  `{"agent":5,"interaction":0}`,
@@ -172,8 +172,8 @@ func TestRelationHandlers(t *testing.T) {
 		newHandlers: func(db *gorm.DB) handlerSet {
 			repo := repositories.NewRelationRepo(db)
 			service := services.NewRelationService(*repo)
-			handler := newRelationHandler(*service)
-			return handlerSet{create: handler.createHandler, update: handler.updateHandler, get: handler.getOneByIdHandler, delete: handler.deleteOneByIdHandler}
+			handler := NewRelationHandler(*service)
+			return handlerSet{create: handler.CreateHandler, update: handler.UpdateHandler, get: handler.GetOneByIdHandler, delete: handler.DeleteOneByIdHandler}
 		},
 		createBody:  `{"observer":1,"observee":2,"familiarity":3,"judgment":4}`,
 		updateBody:  `{"observer":5,"familiarity":0}`,
@@ -188,8 +188,8 @@ func TestSpaceHandlers(t *testing.T) {
 		newHandlers: func(db *gorm.DB) handlerSet {
 			repo := repositories.NewSpaceRepo(db)
 			service := services.NewSpaceService(*repo)
-			handler := newSpaceHandler(*service)
-			return handlerSet{create: handler.createHandler, update: handler.updateHandler, get: handler.getOneByIdHandler, delete: handler.deleteOneByIdHandler}
+			handler := NewSpaceHandler(*service)
+			return handlerSet{create: handler.CreateHandler, update: handler.UpdateHandler, get: handler.GetOneByIdHandler, delete: handler.DeleteOneByIdHandler}
 		},
 		createBody:  `{"links":[1,2]}`,
 		updateBody:  `{"links":[]}`,

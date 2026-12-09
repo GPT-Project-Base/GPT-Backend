@@ -6,7 +6,7 @@ GPT-Backend is an early-stage Go HTTP backend for agents, spaces, frames, and re
 
 The application starts in `main.go`, listens on `:8080`, and writes to `main.db` by default. `NewServer` and `NewMux` in `server.go` construct the HTTP server and its dependencies. Passing a nil database filename to `database.NewDatabase` selects a shared in-memory SQLite database.
 
-The code is still scaffolding. Repositories and services provide basic CRUD operations for all four models, with CRUD tests beside them. All four model handlers implement create, partial update, get-by-ID, and delete-by-ID behavior. Create returns 201 without a body, update and delete return 204 without a body, and get returns 200 with a response DTO as JSON. Only agent dependencies are currently wired into `NewMux`; agent routes are incomplete, and space, frame, and relation HTTP operations are not wired, so these handler implementations are not yet exposed as a complete HTTP API. Opening the database does not migrate the schema. Treat this as the current implementation state, not as evidence of working API behavior, and complete the layers needed by each task.
+The code is still scaffolding. Repositories and services provide basic CRUD operations for all four models, with CRUD tests beside them. All four model handlers implement create, partial update, get-by-ID, and delete-by-ID behavior. Create returns 201 without a body, update and delete return 204 without a body, and get returns 200 with a response DTO as JSON. All four models are wired into `NewMux`, and `RegisterAgentMux`, `RegisterFrameMux`, `RegisterRelationMux`, and `RegisterSpaceMux` expose their CRUD routes on the shared HTTP mux. Opening the database does not migrate the schema. Treat this as the current implementation state, not as evidence of working API behavior, and complete the layers needed by each task.
 
 ## Keep this document current
 
@@ -69,7 +69,7 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 
 ## Handlers and routes
 
-- Each model handler exposes unexported `createHandler`, `updateHandler`, `getOneByIdHandler`, and `deleteOneByIdHandler` methods. Create and update decode their respective DTOs; update fetches the existing model before applying pointer-based partial updates. Get and delete parse a nonzero unsigned ID with `r.PathValue("id")`, and delete checks existence before deleting.
+- Each model handler exposes exported `CreateHandler`, `UpdateHandler`, `GetOneByIdHandler`, and `DeleteOneByIdHandler` methods so the `routes` package can register them. Create and update decode their respective DTOs; update fetches the existing model before applying pointer-based partial updates. Get and delete parse a nonzero unsigned ID with `r.PathValue("id")`, and delete checks existence before deleting.
 - Successful creates return 201, successful updates and deletes return 204, and successful gets return 200 with a response DTO serialized as JSON. Create, update, and delete do not return JSON bodies.
 - Handler helpers reject malformed JSON and extra JSON values with 400, reject missing, invalid, or zero IDs with 400, map `gorm.ErrRecordNotFound` to 404, and map other service or response-encoding failures to 500.
 - Write HTTP handlers with the signature `func(w http.ResponseWriter, r *http.Request)` or an equivalent method signature.
@@ -77,7 +77,7 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 - Set JSON response content types, choose explicit status codes, and check encoding errors where possible.
 - Translate service and repository failures into suitable HTTP responses without exposing internal errors or secrets.
 - Keep path parsing, transport validation, and response formatting in handlers. Keep persistence out of handlers.
-- Register routes centrally through the `routes` package and the server dependency-wiring path.
+- Register routes centrally through the `routes` package and the server dependency-wiring path. Each `Register<Model>Mux` function registers `GET /<model>/{id}`, `POST /<model>`, `PATCH /<model>/{id}`, and `DELETE /<model>/{id}` using singular model path segments (`agent`, `frame`, `relation`, and `space`).
 
 ## Services and repositories
 
