@@ -34,6 +34,7 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 
 ## Project structure
 
+- `README.md`: Local Docker Compose setup, lifecycle commands, endpoint overview, and data-reset instructions.
 - `main.go`: process entry point and default SQLite filename.
 - `server.go`: HTTP server construction, dependency wiring, routes, and timeouts.
 - `database/`: GORM/SQLite connection setup.
@@ -117,6 +118,8 @@ The `Makefile` provides `setup`, `build`, `test`, and `run` targets, but some ta
 The `fulltest.yml` workflow runs on every push. It requires a clean repository-wide `gofmt -l .` check, then runs the build, standard tests, standard and E2E-tagged `go vet` checks, and the Docker E2E suite. Docker must be available when reproducing the complete workflow locally.
 
 ### Containers
+
+See `README.md` for the full local Compose workflow, including logs, detached mode, persistence, and volume cleanup.
 
 ```sh
 docker build -t gpt-backend .
