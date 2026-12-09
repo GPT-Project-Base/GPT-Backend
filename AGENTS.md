@@ -6,7 +6,7 @@ GPT-Backend is an early-stage Go HTTP backend for agents, spaces, frames, and re
 
 The application starts in `main.go`, listens on `:8080`, and writes to `main.db` by default. `NewServer` and `NewMux` in `server.go` construct the HTTP server and its dependencies. Passing a nil database filename to `database.NewDatabase` selects a shared in-memory SQLite database.
 
-The code is still scaffolding. Repositories and services provide basic CRUD operations for all four models, with CRUD tests beside them. All four model handlers implement create, partial update, get-by-ID, and delete-by-ID behavior. Create returns 201 without a body, update and delete return 204 without a body, and get returns 200 with a response DTO as JSON. All four models are wired into `NewMux`, and `RegisterAgentMux`, `RegisterFrameMux`, `RegisterRelationMux`, and `RegisterSpaceMux` expose their CRUD routes on the shared HTTP mux. Opening the database does not migrate the schema. Treat this as the current implementation state, not as evidence of working API behavior, and complete the layers needed by each task.
+The code is still scaffolding. Repositories and services provide basic CRUD operations for all four models, with CRUD tests beside them. All four model handlers implement create, partial update, get-by-ID, and delete-by-ID behavior. Create returns 201 without a body, update and delete return 204 without a body, and get returns 200 with a response DTO as JSON. All four models are wired into `NewMux`, and `RegisterAgentMux`, `RegisterFrameMux`, `RegisterRelationMux`, and `RegisterSpaceMux` expose their CRUD routes on the shared HTTP mux. `database.NewDatabase` runs GORM `AutoMigrate` for all four models after opening SQLite. Treat stubs as incomplete rather than evidence of working behavior, and complete the layers needed by each task.
 
 ## Keep this document current
 
@@ -46,6 +46,7 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 - `Dockerfile`: multi-stage static build and unprivileged Alpine runtime.
 - `compose.yaml`: container configuration with a persistent `/data` volume.
 - `.github/workflows/go.yml`: CI build and test workflow.
+- `e2e/container_test.go`: Docker-backed end-to-end tests behind the `e2e` build tag; `TestMain` builds and starts an isolated container before running HTTP CRUD tests.
 
 When adding an entity operation, implement the appropriate DTO, repository, service, handler, and route responsibilities, then wire its dependencies explicitly in `server.go`. Do not introduce package-level mutable dependencies.
 
@@ -65,7 +66,7 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 - Create DTOs carry values for new records. Update DTOs use pointers so omitted fields can be distinguished from explicit zero values or empty slices; preserve that behavior when extending partial updates.
 - Response DTOs expose the intended HTTP representation rather than returning persistence models by default.
 - Be deliberate about slices and relationships. The existing `[]uint` fields on `Agent` and `Space` use GORM's `serializer:json` tag for SQLite persistence; preserve that strategy or deliberately replace it with an association model. New slice and relationship fields also need an explicit persistence strategy.
-- Configure GORM migrations or other schema initialization deliberately. Do not assume `gorm.Open` creates tables.
+- Configure GORM migrations or other schema initialization deliberately. `database.NewDatabase` currently calls `AutoMigrate` for every domain model; do not assume a bare `gorm.Open` elsewhere in the codebase creates tables.
 
 ## Handlers and routes
 
@@ -96,6 +97,7 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 - Test HTTP behavior with `net/http/httptest`, including methods, paths, status codes, content types, and response bodies.
 - Use isolated or shared in-memory SQLite databases for tests, initialize the required schema, and never depend on a developer's `main.db`.
 - Avoid global servers or databases that leak state between tests.
+- Keep Docker-dependent end-to-end tests in `e2e/` behind the `e2e` build tag. The suite must build its own image, use an isolated uniquely named container and a dynamic host port, wait for HTTP readiness, and clean up Docker resources.
 
 ## Commands
 
@@ -107,6 +109,7 @@ go test -v ./...     # Run all tests
 go test -v ./... -run TestName
 go vet ./...         # Optional static analysis
 go run .             # Start the server on :8080 with main.db
+go test -v -tags=e2e ./e2e  # Build and run Docker-backed end-to-end tests
 ```
 
 The `Makefile` provides `setup`, `build`, `test`, and `run` targets, but some targets operate only on the root package or `main.go`. Prefer the `./...` commands above for full validation and `go run .` so all root-package files are included.

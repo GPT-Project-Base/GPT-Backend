@@ -1,9 +1,9 @@
 package database
 
-
 import (
-	"gorm.io/gorm"
 	"github.com/glebarez/sqlite"
+	"github.com/gpt-backend/models"
+	"gorm.io/gorm"
 )
 
 func NewDatabase(dbfile *string) (*gorm.DB, error) {
@@ -16,6 +16,15 @@ func NewDatabase(dbfile *string) (*gorm.DB, error) {
 
 	db, err := gorm.Open(sqlite.Open(filename), &gorm.Config{})
 	if err != nil {
+		return nil, err
+	}
+
+	if err := db.AutoMigrate(
+		&models.Agent{},
+		&models.Frame{},
+		&models.Relation{},
+		&models.Space{},
+	); err != nil {
 		return nil, err
 	}
 
