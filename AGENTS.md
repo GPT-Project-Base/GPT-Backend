@@ -25,13 +25,14 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 
 ## Development workflow
 
-1. Inspect the current implementation and tests before changing code. Existing stubs may be incomplete or incorrect.
-2. Keep each change focused and preserve exported APIs unless the task requires an API change.
-3. Follow the layering and error-handling rules below. Do not move database or domain logic into HTTP handlers for convenience.
-4. Run `gofmt` on every modified Go file.
-5. Before finishing, run `go build ./...` and `go test -v ./...`; these are the same package patterns used by CI.
-6. Review and update `AGENTS.md` as required above.
-7. After completing the task, follow the commit approval workflow below for the current staged changes.
+1. Create and switch to a new Git branch for every newly prompted task. Choose a concise, descriptive branch name based on the task so its purpose is clear from the project history.
+2. Inspect the current implementation and tests before changing code. Existing stubs may be incomplete or incorrect.
+3. Keep each change focused and preserve exported APIs unless the task requires an API change.
+4. Follow the layering and error-handling rules below. Do not move database or domain logic into HTTP handlers for convenience.
+5. Run `gofmt` on every modified Go file.
+6. Before finishing, run `go build ./...` and `go test -v ./...`; these are the same package patterns used by CI.
+7. Review and update `AGENTS.md` as required above.
+8. After completing the task, follow the commit approval workflow below for the current staged changes.
 
 ## Project structure
 
