@@ -32,6 +32,7 @@ func TestAgentRepoCRUD(t *testing.T) {
 	repo := NewAgentRepo(db)
 	agent := &models.Agent{
 		Name:           "before",
+		StartPos:       7,
 		Willingness:    1,
 		Susceptibility: 2,
 		Opinions:       []uint{3, 4},
@@ -49,11 +50,12 @@ func TestAgentRepoCRUD(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get agent: %v", err)
 	}
-	if got.Name != agent.Name || !reflect.DeepEqual(got.Opinions, agent.Opinions) || !reflect.DeepEqual(got.Confidence, agent.Confidence) {
+	if got.Name != agent.Name || got.StartPos != agent.StartPos || got.Willingness != agent.Willingness || got.Susceptibility != agent.Susceptibility || !reflect.DeepEqual(got.Opinions, agent.Opinions) || !reflect.DeepEqual(got.Confidence, agent.Confidence) {
 		t.Fatalf("get agent returned %+v, want fields from %+v", got, agent)
 	}
 
 	agent.Name = "after"
+	agent.StartPos = 0
 	agent.Willingness = 0
 	agent.Opinions = []uint{7}
 	agent.Confidence = []uint{}
@@ -65,7 +67,7 @@ func TestAgentRepoCRUD(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get updated agent: %v", err)
 	}
-	if got.Name != "after" || got.Willingness != 0 || !reflect.DeepEqual(got.Opinions, []uint{7}) || !reflect.DeepEqual(got.Confidence, []uint{}) {
+	if got.Name != "after" || got.StartPos != 0 || got.Willingness != 0 || !reflect.DeepEqual(got.Opinions, []uint{7}) || !reflect.DeepEqual(got.Confidence, []uint{}) {
 		t.Fatalf("update agent returned %+v", got)
 	}
 

@@ -4,6 +4,7 @@ import "github.com/gpt-backend/models"
 
 type AgentCreate struct {
 	Name           string `json:"name"`
+	StartPos       uint   `json:"startPos"`
 	Willingness    uint   `json:"willingness"`
 	Susceptibility uint   `json:"susceptibility"`
 	Opinions       []uint `json:"opinions"`
@@ -13,6 +14,7 @@ type AgentCreate struct {
 // AgentUpdate uses pointers to distinguish omitted fields from explicit zero values.
 type AgentUpdate struct {
 	Name           *string `json:"name"`
+	StartPos       *uint   `json:"startPos"`
 	Willingness    *uint   `json:"willingness"`
 	Susceptibility *uint   `json:"susceptibility"`
 	Opinions       *[]uint `json:"opinions"`
@@ -22,6 +24,7 @@ type AgentUpdate struct {
 type AgentResponse struct {
 	ID             uint   `json:"id"`
 	Name           string `json:"name"`
+	StartPos       uint   `json:"startPos"`
 	Willingness    uint   `json:"willingness"`
 	Susceptibility uint   `json:"susceptibility"`
 	Opinions       []uint `json:"opinions"`
@@ -31,6 +34,7 @@ type AgentResponse struct {
 func (a AgentCreate) ToModel() *models.Agent {
 	return &models.Agent{
 		Name:           a.Name,
+		StartPos:       a.StartPos,
 		Willingness:    a.Willingness,
 		Susceptibility: a.Susceptibility,
 		Opinions:       a.Opinions,
@@ -41,6 +45,9 @@ func (a AgentCreate) ToModel() *models.Agent {
 func (a AgentUpdate) ApplyToModel(agent *models.Agent) {
 	if a.Name != nil {
 		agent.Name = *a.Name
+	}
+	if a.StartPos != nil {
+		agent.StartPos = *a.StartPos
 	}
 	if a.Willingness != nil {
 		agent.Willingness = *a.Willingness
@@ -60,6 +67,7 @@ func NewAgentResponse(agent *models.Agent) *AgentResponse {
 	return &AgentResponse{
 		ID:             agent.ID,
 		Name:           agent.Name,
+		StartPos:       agent.StartPos,
 		Willingness:    agent.Willingness,
 		Susceptibility: agent.Susceptibility,
 		Opinions:       agent.Opinions,

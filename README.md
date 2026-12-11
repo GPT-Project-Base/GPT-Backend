@@ -57,7 +57,7 @@ For example, create an agent and then retrieve it:
 ```sh
 curl -i -X POST http://localhost:8080/agent \
   -H 'Content-Type: application/json' \
-  -d '{"name":"Example","willingness":1,"susceptibility":2,"opinions":[3],"confidence":[4]}'
+  -d '{"name":"Example","startPos":0,"willingness":1,"susceptibility":2,"opinions":[3],"confidence":[4]}'
 
 curl -i http://localhost:8080/agent/1
 ```

@@ -143,10 +143,10 @@ func TestContainerCRUD(t *testing.T) {
 		{
 			name:        "agent",
 			path:        "/agent",
-			createBody:  `{"name":"before","willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
-			updateBody:  `{"name":"after","willingness":0,"opinions":[7],"confidence":[]}`,
-			createdJSON: `{"id":1,"name":"before","willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
-			updatedJSON: `{"id":1,"name":"after","willingness":0,"susceptibility":2,"opinions":[7],"confidence":[]}`,
+			createBody:  `{"name":"before","startPos":7,"willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
+			updateBody:  `{"name":"after","startPos":0,"willingness":0,"opinions":[7],"confidence":[]}`,
+			createdJSON: `{"id":1,"name":"before","startPos":7,"willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
+			updatedJSON: `{"id":1,"name":"after","startPos":0,"willingness":0,"susceptibility":2,"opinions":[7],"confidence":[]}`,
 		},
 		{
 			name:        "frame",
