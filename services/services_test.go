@@ -83,6 +83,7 @@ func TestAgentServiceCRUD(t *testing.T) {
 	runServiceCRUDSuite(t, serviceCRUDSuite[models.Agent]{
 		model: &models.Agent{
 			Name:           "before",
+			StartPos:       7,
 			Willingness:    1,
 			Susceptibility: 2,
 			Opinions:       []uint{3, 4},
@@ -95,19 +96,20 @@ func TestAgentServiceCRUD(t *testing.T) {
 		get:    service.GetOneById,
 		mutate: func(agent *models.Agent) {
 			agent.Name = "after"
+			agent.StartPos = 0
 			agent.Willingness = 0
 			agent.Opinions = []uint{7}
 			agent.Confidence = []uint{}
 		},
 		assertCreated: func(t *testing.T, agent *models.Agent) {
 			t.Helper()
-			if agent.Name != "before" || !reflect.DeepEqual(agent.Opinions, []uint{3, 4}) {
+			if agent.Name != "before" || agent.StartPos != 7 || agent.Willingness != 1 || agent.Susceptibility != 2 || !reflect.DeepEqual(agent.Opinions, []uint{3, 4}) || !reflect.DeepEqual(agent.Confidence, []uint{5, 6}) {
 				t.Fatalf("created agent = %+v", agent)
 			}
 		},
 		assertUpdated: func(t *testing.T, agent *models.Agent) {
 			t.Helper()
-			if agent.Name != "after" || agent.Willingness != 0 || !reflect.DeepEqual(agent.Opinions, []uint{7}) || !reflect.DeepEqual(agent.Confidence, []uint{}) {
+			if agent.Name != "after" || agent.StartPos != 0 || agent.Willingness != 0 || agent.Susceptibility != 2 || !reflect.DeepEqual(agent.Opinions, []uint{7}) || !reflect.DeepEqual(agent.Confidence, []uint{}) {
 				t.Fatalf("updated agent = %+v", agent)
 			}
 		},

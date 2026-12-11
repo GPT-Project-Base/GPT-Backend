@@ -68,6 +68,7 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 - Keep transport DTOs separate from GORM models. Use explicit JSON field names and convert between DTOs and models in `dto`.
 - Create DTOs carry values for new records. Update DTOs use pointers so omitted fields can be distinguished from explicit zero values or empty slices; preserve that behavior when extending partial updates.
 - Response DTOs expose the intended HTTP representation rather than returning persistence models by default.
+- Agent records include the unsigned integer `StartPos`, exposed as `startPos` in create, update, and response DTOs. Its update DTO field is a `*uint` so omitted values remain unchanged while explicit zero values are applied.
 - Be deliberate about slices and relationships. The existing `[]uint` fields on `Agent` and `Space` use GORM's `serializer:json` tag for SQLite persistence; preserve that strategy or deliberately replace it with an association model. New slice and relationship fields also need an explicit persistence strategy.
 - Configure GORM migrations or other schema initialization deliberately. `database.NewDatabase` currently calls `AutoMigrate` for every domain model; do not assume a bare `gorm.Open` elsewhere in the codebase creates tables.
 
