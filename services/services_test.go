@@ -122,7 +122,7 @@ func TestFrameServiceCRUD(t *testing.T) {
 	service := NewFrameService(*repo)
 
 	runServiceCRUDSuite(t, serviceCRUDSuite[models.Frame]{
-		model:  &models.Frame{Agent: 1, Space: 2, Interaction: 3, Frame: 4},
+		model:  &models.Frame{Agent: 1, Location: 2, Interaction: 3, Frame: 4},
 		id:     func(frame *models.Frame) uint { return frame.ID },
 		create: service.CreateOne,
 		update: service.UpdateOne,
@@ -130,19 +130,19 @@ func TestFrameServiceCRUD(t *testing.T) {
 		get:    service.GetOneById,
 		mutate: func(frame *models.Frame) {
 			frame.Agent = 5
-			frame.Space = 6
+			frame.Location = 6
 			frame.Interaction = 0
 			frame.Frame = 8
 		},
 		assertCreated: func(t *testing.T, frame *models.Frame) {
 			t.Helper()
-			if frame.Agent != 1 || frame.Space != 2 || frame.Interaction != 3 || frame.Frame != 4 {
+			if frame.Agent != 1 || frame.Location != 2 || frame.Interaction != 3 || frame.Frame != 4 {
 				t.Fatalf("created frame = %+v", frame)
 			}
 		},
 		assertUpdated: func(t *testing.T, frame *models.Frame) {
 			t.Helper()
-			if frame.Agent != 5 || frame.Space != 6 || frame.Interaction != 0 || frame.Frame != 8 {
+			if frame.Agent != 5 || frame.Location != 6 || frame.Interaction != 0 || frame.Frame != 8 {
 				t.Fatalf("updated frame = %+v", frame)
 			}
 		},
@@ -182,31 +182,31 @@ func TestRelationServiceCRUD(t *testing.T) {
 	})
 }
 
-func TestSpaceServiceCRUD(t *testing.T) {
-	db := newServiceTestDB(t, &models.Space{})
-	repo := repositories.NewSpaceRepo(db)
-	service := NewSpaceService(*repo)
+func TestLocationServiceCRUD(t *testing.T) {
+	db := newServiceTestDB(t, &models.Location{})
+	repo := repositories.NewLocationRepo(db)
+	service := NewLocationService(*repo)
 
-	runServiceCRUDSuite(t, serviceCRUDSuite[models.Space]{
-		model:  &models.Space{Links: []uint{1, 2}},
-		id:     func(space *models.Space) uint { return space.ID },
+	runServiceCRUDSuite(t, serviceCRUDSuite[models.Location]{
+		model:  &models.Location{Links: []uint{1, 2}},
+		id:     func(location *models.Location) uint { return location.ID },
 		create: service.CreateOne,
 		update: service.UpdateOne,
 		delete: service.DeleteOneById,
 		get:    service.GetOneById,
-		mutate: func(space *models.Space) {
-			space.Links = []uint{}
+		mutate: func(location *models.Location) {
+			location.Links = []uint{}
 		},
-		assertCreated: func(t *testing.T, space *models.Space) {
+		assertCreated: func(t *testing.T, location *models.Location) {
 			t.Helper()
-			if !reflect.DeepEqual(space.Links, []uint{1, 2}) {
-				t.Fatalf("created space = %+v", space)
+			if !reflect.DeepEqual(location.Links, []uint{1, 2}) {
+				t.Fatalf("created location = %+v", location)
 			}
 		},
-		assertUpdated: func(t *testing.T, space *models.Space) {
+		assertUpdated: func(t *testing.T, location *models.Location) {
 			t.Helper()
-			if !reflect.DeepEqual(space.Links, []uint{}) {
-				t.Fatalf("updated space = %+v", space)
+			if !reflect.DeepEqual(location.Links, []uint{}) {
+				t.Fatalf("updated location = %+v", location)
 			}
 		},
 	})

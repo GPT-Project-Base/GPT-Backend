@@ -82,7 +82,7 @@ func TestAgentRepoCRUD(t *testing.T) {
 func TestFrameRepoCRUD(t *testing.T) {
 	db := newTestDB(t, &models.Frame{})
 	repo := NewFrameRepo(db)
-	frame := &models.Frame{Agent: 1, Space: 2, Interaction: 3, Frame: 4}
+	frame := &models.Frame{Agent: 1, Location: 2, Interaction: 3, Frame: 4}
 
 	if err := repo.InsertOne(frame); err != nil {
 		t.Fatalf("insert frame: %v", err)
@@ -95,12 +95,12 @@ func TestFrameRepoCRUD(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get frame: %v", err)
 	}
-	if got.Agent != 1 || got.Space != 2 || got.Interaction != 3 || got.Frame != 4 {
+	if got.Agent != 1 || got.Location != 2 || got.Interaction != 3 || got.Frame != 4 {
 		t.Fatalf("get frame returned %+v", got)
 	}
 
 	frame.Agent = 5
-	frame.Space = 6
+	frame.Location = 6
 	frame.Interaction = 0
 	frame.Frame = 8
 	if err := repo.UpdateOne(frame); err != nil {
@@ -111,7 +111,7 @@ func TestFrameRepoCRUD(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get updated frame: %v", err)
 	}
-	if got.Agent != 5 || got.Space != 6 || got.Interaction != 0 || got.Frame != 8 {
+	if got.Agent != 5 || got.Location != 6 || got.Interaction != 0 || got.Frame != 8 {
 		t.Fatalf("update frame returned %+v", got)
 	}
 
@@ -167,43 +167,43 @@ func TestRelationRepoCRUD(t *testing.T) {
 	}
 }
 
-func TestSpaceRepoCRUD(t *testing.T) {
-	db := newTestDB(t, &models.Space{})
-	repo := NewSpaceRepo(db)
-	space := &models.Space{Links: []uint{1, 2}}
+func TestLocationRepoCRUD(t *testing.T) {
+	db := newTestDB(t, &models.Location{})
+	repo := NewLocationRepo(db)
+	location := &models.Location{Links: []uint{1, 2}}
 
-	if err := repo.InsertOne(space); err != nil {
-		t.Fatalf("insert space: %v", err)
+	if err := repo.InsertOne(location); err != nil {
+		t.Fatalf("insert location: %v", err)
 	}
-	if space.ID == 0 {
-		t.Fatal("insert space: ID was not populated")
+	if location.ID == 0 {
+		t.Fatal("insert location: ID was not populated")
 	}
 
-	got, err := repo.GetOneById(space.ID)
+	got, err := repo.GetOneById(location.ID)
 	if err != nil {
-		t.Fatalf("get space: %v", err)
+		t.Fatalf("get location: %v", err)
 	}
-	if !reflect.DeepEqual(got.Links, space.Links) {
-		t.Fatalf("get space returned %+v, want fields from %+v", got, space)
-	}
-
-	space.Links = []uint{}
-	if err := repo.UpdateOne(space); err != nil {
-		t.Fatalf("update space: %v", err)
+	if !reflect.DeepEqual(got.Links, location.Links) {
+		t.Fatalf("get location returned %+v, want fields from %+v", got, location)
 	}
 
-	got, err = repo.GetOneById(space.ID)
+	location.Links = []uint{}
+	if err := repo.UpdateOne(location); err != nil {
+		t.Fatalf("update location: %v", err)
+	}
+
+	got, err = repo.GetOneById(location.ID)
 	if err != nil {
-		t.Fatalf("get updated space: %v", err)
+		t.Fatalf("get updated location: %v", err)
 	}
 	if !reflect.DeepEqual(got.Links, []uint{}) {
-		t.Fatalf("update space returned %+v", got)
+		t.Fatalf("update location returned %+v", got)
 	}
 
-	if err := repo.DeleteOneById(space.ID); err != nil {
-		t.Fatalf("delete space: %v", err)
+	if err := repo.DeleteOneById(location.ID); err != nil {
+		t.Fatalf("delete location: %v", err)
 	}
-	if _, err := repo.GetOneById(space.ID); !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("get deleted space error = %v, want gorm.ErrRecordNotFound", err)
+	if _, err := repo.GetOneById(location.ID); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("get deleted location error = %v, want gorm.ErrRecordNotFound", err)
 	}
 }

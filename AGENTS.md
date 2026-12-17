@@ -2,11 +2,11 @@
 
 ## Project overview
 
-GPT-Backend is an early-stage Go HTTP backend for agents, spaces, frames, and relations. The module path is `github.com/gpt-backend`. It uses the standard library's `net/http` package, GORM, SQLite through `github.com/glebarez/sqlite`, and Swaggo for OpenAPI documentation and Swagger UI.
+GPT-Backend is an early-stage Go HTTP backend for agents, locations, frames, and relations. The module path is `github.com/gpt-backend`. It uses the standard library's `net/http` package, GORM, SQLite through `github.com/glebarez/sqlite`, and Swaggo for OpenAPI documentation and Swagger UI.
 
 The application starts in `main.go`, serves the API on `:8080`, serves Swagger UI on `:8086`, and writes to `main.db` by default. `NewServer`, `NewSwaggerServer`, and `NewMux` in `server.go` construct the HTTP servers and their dependencies. Swagger UI is available at `/swagger/index.html`, with the OpenAPI document at `/swagger/doc.json`. Passing a nil database filename to `database.NewDatabase` selects a shared in-memory SQLite database.
 
-The code is still scaffolding. Repositories and services provide basic CRUD operations for all four models, with CRUD tests beside them. All four model handlers implement create, partial update, get-by-ID, and delete-by-ID behavior. Create returns 201 without a body, update and delete return 204 without a body, and get returns 200 with a response DTO as JSON. All four models are wired into `NewMux`, and `RegisterAgentMux`, `RegisterFrameMux`, `RegisterRelationMux`, and `RegisterSpaceMux` expose their CRUD routes on the shared HTTP mux. `database.NewDatabase` runs GORM `AutoMigrate` for all four models after opening SQLite. Treat stubs as incomplete rather than evidence of working behavior, and complete the layers needed by each task.
+The code is still scaffolding. Repositories and services provide basic CRUD operations for all four models, with CRUD tests beside them. All four model handlers implement create, partial update, get-by-ID, and delete-by-ID behavior. Create returns 201 without a body, update and delete return 204 without a body, and get returns 200 with a response DTO as JSON. All four models are wired into `NewMux`, and `RegisterAgentMux`, `RegisterFrameMux`, `RegisterRelationMux`, and `RegisterLocationMux` expose their CRUD routes on the shared HTTP mux. `database.NewDatabase` runs GORM `AutoMigrate` for all four models after opening SQLite. Treat stubs as incomplete rather than evidence of working behavior, and complete the layers needed by each task.
 
 ## Keep this document current
 
@@ -42,7 +42,7 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 - `server_test.go`: Swagger UI and OpenAPI document tests, including coverage of every API route and DTO schema.
 - `docs/`: Swaggo-generated OpenAPI JSON, YAML, and Go registration code; regenerate rather than editing manually.
 - `database/`: GORM/SQLite connection setup.
-- `models/`: GORM persistence models for agents, spaces, frames, and relations.
+- `models/`: GORM persistence models for agents, locations, frames, and relations.
 - `dto/`: request and response types plus conversions to and from models.
 - `repositories/`: persistence operations backed by `*gorm.DB`.
 - `services/`: domain operations between handlers and repositories.
@@ -71,8 +71,9 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 - Create DTOs carry values for new records. Update DTOs use pointers so omitted fields can be distinguished from explicit zero values or empty slices; preserve that behavior when extending partial updates.
 - Response DTOs expose the intended HTTP representation rather than returning persistence models by default.
 - Agent records include the unsigned integer `StartPos`, exposed as `startPos` in create, update, and response DTOs. Its update DTO field is a `*uint` so omitted values remain unchanged while explicit zero values are applied.
-- Be deliberate about slices and relationships. The existing `[]uint` fields on `Agent` and `Space` use GORM's `serializer:json` tag for SQLite persistence; preserve that strategy or deliberately replace it with an association model. New slice and relationship fields also need an explicit persistence strategy.
+- Be deliberate about slices and relationships. The existing `[]uint` fields on `Agent` and `Location` use GORM's `serializer:json` tag for SQLite persistence; preserve that strategy or deliberately replace it with an association model. New slice and relationship fields also need an explicit persistence strategy.
 - Configure GORM migrations or other schema initialization deliberately. `database.NewDatabase` currently calls `AutoMigrate` for every domain model; do not assume a bare `gorm.Open` elsewhere in the codebase creates tables.
+- The former `Space` model is now `Location`, persisted in the `locations` table; `Frame.Location` and its JSON field are `location`. This was a clean-break rename with no data migration, compatibility aliases, or `/space` routes. Existing SQLite files retain the unused `spaces` table and `frames.space` column; do not assume `AutoMigrate` renames or removes old schema.
 
 ## Handlers and routes
 
@@ -84,7 +85,7 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 - Set JSON response content types, choose explicit status codes, and check encoding errors where possible.
 - Translate service and repository failures into suitable HTTP responses without exposing internal errors or secrets.
 - Keep path parsing, transport validation, and response formatting in handlers. Keep persistence out of handlers.
-- Register routes centrally through the `routes` package and the server dependency-wiring path. Each `Register<Model>Mux` function registers `GET /<model>/{id}`, `POST /<model>`, `PATCH /<model>/{id}`, and `DELETE /<model>/{id}` using singular model path segments (`agent`, `frame`, `relation`, and `space`).
+- Register routes centrally through the `routes` package and the server dependency-wiring path. Each `Register<Model>Mux` function registers `GET /<model>/{id}`, `POST /<model>`, `PATCH /<model>/{id}`, and `DELETE /<model>/{id}` using singular model path segments (`agent`, `frame`, `relation`, and `location`).
 - Keep Swaggo annotations on every model handler synchronized with its route, DTOs, and status codes. Run `make docs` after changing API annotations or DTO schemas, and commit the regenerated `docs/` files.
 
 ## Services and repositories

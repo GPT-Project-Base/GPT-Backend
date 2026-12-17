@@ -118,10 +118,10 @@ func TestFrameRoutes(t *testing.T) {
 			service := services.NewFrameService(*repo)
 			RegisterFrameMux(mux, handlers.NewFrameHandler(*service))
 		},
-		createBody:  `{"agent":1,"space":2,"interaction":3,"frame":4}`,
+		createBody:  `{"agent":1,"location":2,"interaction":3,"frame":4}`,
 		updateBody:  `{"agent":5,"interaction":0}`,
-		createdJSON: `{"id":1,"agent":1,"space":2,"interaction":3,"frame":4}`,
-		updatedJSON: `{"id":1,"agent":5,"space":2,"interaction":0,"frame":4}`,
+		createdJSON: `{"id":1,"agent":1,"location":2,"interaction":3,"frame":4}`,
+		updatedJSON: `{"id":1,"agent":5,"location":2,"interaction":0,"frame":4}`,
 	})
 }
 
@@ -141,14 +141,14 @@ func TestRelationRoutes(t *testing.T) {
 	})
 }
 
-func TestSpaceRoutes(t *testing.T) {
+func TestLocationRoutes(t *testing.T) {
 	runRouteSuite(t, routeSuite{
-		entity:   &models.Space{},
-		basePath: "/space",
+		entity:   &models.Location{},
+		basePath: "/location",
 		register: func(mux *http.ServeMux, db *gorm.DB) {
-			repo := repositories.NewSpaceRepo(db)
-			service := services.NewSpaceService(*repo)
-			RegisterSpaceMux(mux, handlers.NewSpaceHandler(*service))
+			repo := repositories.NewLocationRepo(db)
+			service := services.NewLocationService(*repo)
+			RegisterLocationMux(mux, handlers.NewLocationHandler(*service))
 		},
 		createBody:  `{"links":[1,2]}`,
 		updateBody:  `{"links":[]}`,

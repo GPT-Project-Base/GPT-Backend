@@ -171,10 +171,10 @@ func TestContainerCRUD(t *testing.T) {
 		{
 			name:        "frame",
 			path:        "/frame",
-			createBody:  `{"agent":1,"space":2,"interaction":3,"frame":4}`,
+			createBody:  `{"agent":1,"location":2,"interaction":3,"frame":4}`,
 			updateBody:  `{"agent":5,"interaction":0}`,
-			createdJSON: `{"id":1,"agent":1,"space":2,"interaction":3,"frame":4}`,
-			updatedJSON: `{"id":1,"agent":5,"space":2,"interaction":0,"frame":4}`,
+			createdJSON: `{"id":1,"agent":1,"location":2,"interaction":3,"frame":4}`,
+			updatedJSON: `{"id":1,"agent":5,"location":2,"interaction":0,"frame":4}`,
 		},
 		{
 			name:        "relation",
@@ -185,8 +185,8 @@ func TestContainerCRUD(t *testing.T) {
 			updatedJSON: `{"id":1,"observer":5,"observee":2,"familiarity":0,"judgment":4}`,
 		},
 		{
-			name:        "space",
-			path:        "/space",
+			name:        "location",
+			path:        "/location",
 			createBody:  `{"links":[1,2]}`,
 			updateBody:  `{"links":[]}`,
 			createdJSON: `{"id":1,"links":[1,2]}`,

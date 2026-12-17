@@ -159,10 +159,10 @@ func TestFrameHandlers(t *testing.T) {
 			handler := NewFrameHandler(*service)
 			return handlerSet{create: handler.CreateHandler, update: handler.UpdateHandler, get: handler.GetOneByIdHandler, delete: handler.DeleteOneByIdHandler}
 		},
-		createBody:  `{"agent":1,"space":2,"interaction":3,"frame":4}`,
+		createBody:  `{"agent":1,"location":2,"interaction":3,"frame":4}`,
 		updateBody:  `{"agent":5,"interaction":0}`,
-		createdJSON: `{"id":1,"agent":1,"space":2,"interaction":3,"frame":4}`,
-		updatedJSON: `{"id":1,"agent":5,"space":2,"interaction":0,"frame":4}`,
+		createdJSON: `{"id":1,"agent":1,"location":2,"interaction":3,"frame":4}`,
+		updatedJSON: `{"id":1,"agent":5,"location":2,"interaction":0,"frame":4}`,
 	})
 }
 
@@ -182,13 +182,13 @@ func TestRelationHandlers(t *testing.T) {
 	})
 }
 
-func TestSpaceHandlers(t *testing.T) {
+func TestLocationHandlers(t *testing.T) {
 	runHandlerSuite(t, handlerSuite{
-		entity: &models.Space{},
+		entity: &models.Location{},
 		newHandlers: func(db *gorm.DB) handlerSet {
-			repo := repositories.NewSpaceRepo(db)
-			service := services.NewSpaceService(*repo)
-			handler := NewSpaceHandler(*service)
+			repo := repositories.NewLocationRepo(db)
+			service := services.NewLocationService(*repo)
+			handler := NewLocationHandler(*service)
 			return handlerSet{create: handler.CreateHandler, update: handler.UpdateHandler, get: handler.GetOneByIdHandler, delete: handler.DeleteOneByIdHandler}
 		},
 		createBody:  `{"links":[1,2]}`,

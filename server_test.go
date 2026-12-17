@@ -57,8 +57,8 @@ func TestSwaggerServer(t *testing.T) {
 			"/frame/{id}":    {http.MethodGet, http.MethodPatch, http.MethodDelete},
 			"/relation":      {http.MethodPost},
 			"/relation/{id}": {http.MethodGet, http.MethodPatch, http.MethodDelete},
-			"/space":         {http.MethodPost},
-			"/space/{id}":    {http.MethodGet, http.MethodPatch, http.MethodDelete},
+			"/location":      {http.MethodPost},
+			"/location/{id}": {http.MethodGet, http.MethodPatch, http.MethodDelete},
 		}
 		if len(document.Paths) != len(expectedPaths) {
 			t.Fatalf("documented path count = %d, want %d", len(document.Paths), len(expectedPaths))
@@ -76,7 +76,7 @@ func TestSwaggerServer(t *testing.T) {
 			}
 		}
 
-		for _, entity := range []string{"Agent", "Frame", "Relation", "Space"} {
+		for _, entity := range []string{"Agent", "Frame", "Relation", "Location"} {
 			for _, suffix := range []string{"Create", "Update", "Response"} {
 				name := "dto." + entity + suffix
 				if _, ok := document.Definitions[name]; !ok {

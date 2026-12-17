@@ -23,7 +23,7 @@ func NewDatabase(dbfile *string) (*gorm.DB, error) {
 		&models.Agent{},
 		&models.Frame{},
 		&models.Relation{},
-		&models.Space{},
+		&models.Location{},
 	); err != nil {
 		return nil, err
 	}

@@ -4,7 +4,7 @@ import "log"
 
 // @title GPT Backend API
 // @version 1.0
-// @description HTTP API for agents, frames, relations, and spaces.
+// @description HTTP API for agents, frames, relations, and locations.
 // @host localhost:8080
 // @BasePath /
 // @schemes http

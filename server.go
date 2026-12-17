@@ -36,10 +36,10 @@ func NewMux(dbfile *string) *http.ServeMux {
 	relationHandler := handlers.NewRelationHandler(*relationService)
 	routes.RegisterRelationMux(mux, relationHandler)
 
-	spaceRepo := repositories.NewSpaceRepo(db)
-	spaceService := services.NewSpaceService(*spaceRepo)
-	spaceHandler := handlers.NewSpaceHandler(*spaceService)
-	routes.RegisterSpaceMux(mux, spaceHandler)
+	locationRepo := repositories.NewLocationRepo(db)
+	locationService := services.NewLocationService(*locationRepo)
+	locationHandler := handlers.NewLocationHandler(*locationService)
+	routes.RegisterLocationMux(mux, locationHandler)
 
 	return mux
 }

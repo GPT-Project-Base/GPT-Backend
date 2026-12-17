@@ -67,7 +67,7 @@ definitions:
         type: integer
       interaction:
         type: integer
-      space:
+      location:
         type: integer
     type: object
   dto.FrameResponse:
@@ -80,7 +80,7 @@ definitions:
         type: integer
       interaction:
         type: integer
-      space:
+      location:
         type: integer
     type: object
   dto.FrameUpdate:
@@ -91,8 +91,31 @@ definitions:
         type: integer
       interaction:
         type: integer
-      space:
+      location:
         type: integer
+    type: object
+  dto.LocationCreate:
+    properties:
+      links:
+        items:
+          type: integer
+        type: array
+    type: object
+  dto.LocationResponse:
+    properties:
+      id:
+        type: integer
+      links:
+        items:
+          type: integer
+        type: array
+    type: object
+  dto.LocationUpdate:
+    properties:
+      links:
+        items:
+          type: integer
+        type: array
     type: object
   dto.RelationCreate:
     properties:
@@ -129,33 +152,10 @@ definitions:
       observer:
         type: integer
     type: object
-  dto.SpaceCreate:
-    properties:
-      links:
-        items:
-          type: integer
-        type: array
-    type: object
-  dto.SpaceResponse:
-    properties:
-      id:
-        type: integer
-      links:
-        items:
-          type: integer
-        type: array
-    type: object
-  dto.SpaceUpdate:
-    properties:
-      links:
-        items:
-          type: integer
-        type: array
-    type: object
 host: localhost:8080
 info:
   contact: {}
-  description: HTTP API for agents, frames, relations, and spaces.
+  description: HTTP API for agents, frames, relations, and locations.
   title: GPT Backend API
   version: "1.0"
 paths:
@@ -347,6 +347,100 @@ paths:
       summary: Partially update a frame
       tags:
       - frames
+  /location:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Location to create
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LocationCreate'
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Malformed JSON
+        "500":
+          description: Internal server error
+      summary: Create a location
+      tags:
+      - locations
+  /location/{id}:
+    delete:
+      parameters:
+      - description: Location ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID
+        "404":
+          description: Location not found
+        "500":
+          description: Internal server error
+      summary: Delete a location
+      tags:
+      - locations
+    get:
+      parameters:
+      - description: Location ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.LocationResponse'
+        "400":
+          description: Invalid ID
+        "404":
+          description: Location not found
+        "500":
+          description: Internal server error
+      summary: Get a location by ID
+      tags:
+      - locations
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Location ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LocationUpdate'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID or malformed JSON
+        "404":
+          description: Location not found
+        "500":
+          description: Internal server error
+      summary: Partially update a location
+      tags:
+      - locations
   /relation:
     post:
       consumes:
@@ -441,100 +535,6 @@ paths:
       summary: Partially update a relation
       tags:
       - relations
-  /space:
-    post:
-      consumes:
-      - application/json
-      parameters:
-      - description: Space to create
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.SpaceCreate'
-      responses:
-        "201":
-          description: Created
-        "400":
-          description: Malformed JSON
-        "500":
-          description: Internal server error
-      summary: Create a space
-      tags:
-      - spaces
-  /space/{id}:
-    delete:
-      parameters:
-      - description: Space ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Invalid ID
-        "404":
-          description: Space not found
-        "500":
-          description: Internal server error
-      summary: Delete a space
-      tags:
-      - spaces
-    get:
-      parameters:
-      - description: Space ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/dto.SpaceResponse'
-        "400":
-          description: Invalid ID
-        "404":
-          description: Space not found
-        "500":
-          description: Internal server error
-      summary: Get a space by ID
-      tags:
-      - spaces
-    patch:
-      consumes:
-      - application/json
-      parameters:
-      - description: Space ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
-      - description: Fields to update
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.SpaceUpdate'
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Invalid ID or malformed JSON
-        "404":
-          description: Space not found
-        "500":
-          description: Internal server error
-      summary: Partially update a space
-      tags:
-      - spaces
 schemes:
 - http
 swagger: "2.0"

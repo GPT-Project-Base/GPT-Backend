@@ -4,7 +4,7 @@ import (
 	"gorm.io/gorm"
 )
 
-type Space struct {
+type Location struct {
 	gorm.Model
 	Links []uint `json:"links" gorm:"serializer:json"`
 }

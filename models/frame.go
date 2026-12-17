@@ -7,7 +7,7 @@ import (
 type Frame struct {
 	gorm.Model
 	Agent       uint `json:"agent"`
-	Space       uint `json:"space"`
+	Location    uint `json:"location"`
 	Interaction uint `json:"interaction"`
 	Frame       uint `json:"frame"`
 }
