@@ -3,7 +3,7 @@ package dto
 import "github.com/gpt-backend/models"
 
 type LocationPostDTO struct {
-	ID    uint   `json:"id"`
+	ID    uint   `json:"location_id"`
 	Links []uint `json:"links"`
 }
 

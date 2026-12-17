@@ -83,7 +83,7 @@ For example, create an agent and then list agents:
 ```sh
 curl -i -X POST http://localhost:8080/agent \
   -H 'Content-Type: application/json' \
-  -d '[{"id":1,"name":"Example","susceptibility":0.5,"willingness":0.25}]'
+  -d '[{"agent_id":1,"name":"Example","susceptibility":0.5,"willingness":0.25}]'
 
 curl -i http://localhost:8080/agent
 ```
