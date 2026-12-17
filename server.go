@@ -31,6 +31,11 @@ func NewMux(dbfile *string) *http.ServeMux {
 	frameHandler := handlers.NewFrameHandler(*frameService)
 	routes.RegisterFrameMux(mux, frameHandler)
 
+	opinionRepo := repositories.NewOpinionRepo(db)
+	opinionService := services.NewOpinionService(*opinionRepo)
+	opinionHandler := handlers.NewOpinionHandler(*opinionService)
+	routes.RegisterOpinionMux(mux, opinionHandler)
+
 	relationRepo := repositories.NewRelationRepo(db)
 	relationService := services.NewRelationService(*relationRepo)
 	relationHandler := handlers.NewRelationHandler(*relationService)

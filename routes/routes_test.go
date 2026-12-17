@@ -125,6 +125,22 @@ func TestFrameRoutes(t *testing.T) {
 	})
 }
 
+func TestOpinionRoutes(t *testing.T) {
+	runRouteSuite(t, routeSuite{
+		entity:   &models.Opinion{},
+		basePath: "/opinion",
+		register: func(mux *http.ServeMux, db *gorm.DB) {
+			repo := repositories.NewOpinionRepo(db)
+			service := services.NewOpinionService(*repo)
+			RegisterOpinionMux(mux, handlers.NewOpinionHandler(*service))
+		},
+		createBody:  `{"topic":"before"}`,
+		updateBody:  `{"topic":""}`,
+		createdJSON: `{"id":1,"topic":"before"}`,
+		updatedJSON: `{"id":1,"topic":""}`,
+	})
+}
+
 func TestRelationRoutes(t *testing.T) {
 	runRouteSuite(t, routeSuite{
 		entity:   &models.Relation{},

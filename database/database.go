@@ -22,6 +22,7 @@ func NewDatabase(dbfile *string) (*gorm.DB, error) {
 	if err := db.AutoMigrate(
 		&models.Agent{},
 		&models.Frame{},
+		&models.Opinion{},
 		&models.Relation{},
 		&models.Space{},
 	); err != nil {

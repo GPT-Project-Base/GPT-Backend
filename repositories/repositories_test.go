@@ -123,6 +123,47 @@ func TestFrameRepoCRUD(t *testing.T) {
 	}
 }
 
+func TestOpinionRepoCRUD(t *testing.T) {
+	db := newTestDB(t, &models.Opinion{})
+	repo := NewOpinionRepo(db)
+	opinion := &models.Opinion{Topic: "before"}
+
+	if err := repo.InsertOne(opinion); err != nil {
+		t.Fatalf("insert opinion: %v", err)
+	}
+	if opinion.ID == 0 {
+		t.Fatal("insert opinion: ID was not populated")
+	}
+
+	got, err := repo.GetOneById(opinion.ID)
+	if err != nil {
+		t.Fatalf("get opinion: %v", err)
+	}
+	if got.Topic != "before" {
+		t.Fatalf("get opinion returned %+v, want fields from %+v", got, opinion)
+	}
+
+	opinion.Topic = ""
+	if err := repo.UpdateOne(opinion); err != nil {
+		t.Fatalf("update opinion: %v", err)
+	}
+
+	got, err = repo.GetOneById(opinion.ID)
+	if err != nil {
+		t.Fatalf("get updated opinion: %v", err)
+	}
+	if got.Topic != "" {
+		t.Fatalf("update opinion returned %+v", got)
+	}
+
+	if err := repo.DeleteOneById(opinion.ID); err != nil {
+		t.Fatalf("delete opinion: %v", err)
+	}
+	if _, err := repo.GetOneById(opinion.ID); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("get deleted opinion error = %v, want gorm.ErrRecordNotFound", err)
+	}
+}
+
 func TestRelationRepoCRUD(t *testing.T) {
 	db := newTestDB(t, &models.Relation{})
 	repo := NewRelationRepo(db)

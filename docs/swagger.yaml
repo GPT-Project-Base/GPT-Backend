@@ -94,6 +94,23 @@ definitions:
       space:
         type: integer
     type: object
+  dto.OpinionCreate:
+    properties:
+      topic:
+        type: string
+    type: object
+  dto.OpinionResponse:
+    properties:
+      id:
+        type: integer
+      topic:
+        type: string
+    type: object
+  dto.OpinionUpdate:
+    properties:
+      topic:
+        type: string
+    type: object
   dto.RelationCreate:
     properties:
       familiarity:
@@ -155,7 +172,7 @@ definitions:
 host: localhost:8080
 info:
   contact: {}
-  description: HTTP API for agents, frames, relations, and spaces.
+  description: HTTP API for agents, frames, opinions, relations, and spaces.
   title: GPT Backend API
   version: "1.0"
 paths:
@@ -347,6 +364,100 @@ paths:
       summary: Partially update a frame
       tags:
       - frames
+  /opinion:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Opinion to create
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.OpinionCreate'
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Malformed JSON
+        "500":
+          description: Internal server error
+      summary: Create an opinion
+      tags:
+      - opinions
+  /opinion/{id}:
+    delete:
+      parameters:
+      - description: Opinion ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID
+        "404":
+          description: Opinion not found
+        "500":
+          description: Internal server error
+      summary: Delete an opinion
+      tags:
+      - opinions
+    get:
+      parameters:
+      - description: Opinion ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.OpinionResponse'
+        "400":
+          description: Invalid ID
+        "404":
+          description: Opinion not found
+        "500":
+          description: Internal server error
+      summary: Get an opinion by ID
+      tags:
+      - opinions
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Opinion ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.OpinionUpdate'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID or malformed JSON
+        "404":
+          description: Opinion not found
+        "500":
+          description: Internal server error
+      summary: Partially update an opinion
+      tags:
+      - opinions
   /relation:
     post:
       consumes:

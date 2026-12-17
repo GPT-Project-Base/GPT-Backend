@@ -166,6 +166,22 @@ func TestFrameHandlers(t *testing.T) {
 	})
 }
 
+func TestOpinionHandlers(t *testing.T) {
+	runHandlerSuite(t, handlerSuite{
+		entity: &models.Opinion{},
+		newHandlers: func(db *gorm.DB) handlerSet {
+			repo := repositories.NewOpinionRepo(db)
+			service := services.NewOpinionService(*repo)
+			handler := NewOpinionHandler(*service)
+			return handlerSet{create: handler.CreateHandler, update: handler.UpdateHandler, get: handler.GetOneByIdHandler, delete: handler.DeleteOneByIdHandler}
+		},
+		createBody:  `{"topic":"before"}`,
+		updateBody:  `{"topic":""}`,
+		createdJSON: `{"id":1,"topic":"before"}`,
+		updatedJSON: `{"id":1,"topic":""}`,
+	})
+}
+
 func TestRelationHandlers(t *testing.T) {
 	runHandlerSuite(t, handlerSuite{
 		entity: &models.Relation{},
