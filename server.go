@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -39,7 +40,11 @@ func NewMux(dbfile *string) *http.ServeMux {
 	routes.RegisterOpinionMux(mux, handlers.NewOpinionHandler(services.NewOpinionService(opinionRepo)))
 	routes.RegisterOpinionStateMux(mux, handlers.NewOpinionStateHandler(services.NewOpinionStateService(opinionStateRepo)))
 	routes.RegisterRelationStateMux(mux, handlers.NewRelationStateHandler(services.NewRelationStateService(relationStateRepo)))
-	routes.RegisterEventMux(mux, handlers.NewEventHandler(services.NewEventService(eventRepo)))
+	eventService := services.NewEventService(eventRepo)
+	if err := eventService.SeedStartupEvents(context.Background()); err != nil {
+		panic(err)
+	}
+	routes.RegisterEventMux(mux, handlers.NewEventHandler(eventService))
 
 	return mux
 }

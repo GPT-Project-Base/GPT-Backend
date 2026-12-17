@@ -8,7 +8,7 @@ The application starts in `main.go`, serves the API on `:8080`, serves Swagger U
 
 The API implements the designs in `design/models.md`, `design/endpoints.md`, and `design/dto.md`. Models are `Project`, `Agent`, `Location`, `LocationState`, `Opinion`, `OpinionState`, `RelationState`, and `Event`. Collection endpoints provide batch `POST` insert and `GET` list behavior for agents, locations, location states, opinions, opinion states, and relation states. Events support single create and lookup of the first matching layer. Project endpoints insert/get initial nested data and insert/get state data. Successful POST requests return `201` without a body. Malformed JSON/extra JSON values return `400`. Failed inserts, including failed nested project inserts, roll back the operation and return `400`. Collection GET requests return `200 []` when empty; singular GET requests return `404` when no row matches. Other GET failures return `500`.
 
-`database.NewDatabase` runs GORM `AutoMigrate` for all eight models after opening SQLite. All model handlers are wired explicitly in `NewMux`.
+`database.NewDatabase` runs GORM `AutoMigrate` for all eight models after opening SQLite. All model handlers are wired explicitly in `NewMux`. On startup, `NewMux` seeds events for layers `engine` and `visualizer` with status `NOT DONE` when no event for that layer exists, so repeated startups do not create duplicates.
 
 ## Keep this document current
 
@@ -40,7 +40,7 @@ The API implements the designs in `design/models.md`, `design/endpoints.md`, and
 
 - `README.md`: Local Docker Compose setup, lifecycle commands, endpoint overview, and data-reset instructions.
 - `main.go`: process entry point, API and Swagger server startup, and default SQLite filename.
-- `server.go`: API and Swagger HTTP server construction, dependency wiring, routes, and timeouts.
+- `server.go`: API and Swagger HTTP server construction, startup event seeding, dependency wiring, routes, and timeouts.
 - `server_test.go`: Swagger UI and OpenAPI document tests, including coverage of every API route and DTO schema.
 - `docs/`: Swaggo-generated OpenAPI JSON, YAML, and Go registration code; regenerate rather than editing manually.
 - `design/`: Source design documents for models, DTOs, endpoints, architecture, and tech stack.
@@ -99,7 +99,7 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 ## Services and repositories
 
 - Services own domain behavior and coordinate repository calls. They accept dependencies through constructors, propagate errors, and avoid HTTP-specific concerns.
-- Collection services expose `CreateMany` and `GetAll`. `EventService` exposes `CreateOne` and `GetFirstByLayer`. `ProjectService` coordinates project initial-data and state operations; `GetState` returns `gorm.ErrRecordNotFound` when no relation, opinion, or location state rows exist.
+- Collection services expose `CreateMany` and `GetAll`. `EventService` exposes `CreateOne`, `GetFirstByLayer`, and `SeedStartupEvents`; `SeedStartupEvents` inserts the `engine` and `visualizer` events with status `NOT DONE` only when those layers are missing. `ProjectService` coordinates project initial-data and state operations; `GetState` returns `gorm.ErrRecordNotFound` when no relation, opinion, or location state rows exist.
 - Repositories own GORM operations and return their errors. Simple collection repositories expose `InsertMany` and `GetAll`, ordered by `id ASC`. `EventRepo` exposes `InsertOne` and `GetFirstByLayer` (lowest `id` for an exact layer match). `ProjectRepo` exposes `GetFirst`, `InsertInit`, and `InsertState`.
 - Project nested inserts use a database transaction and roll back the entire operation if any row fails. Batch inserts rely on GORM create behavior and return the insert error to the service/handler.
 - Use request contexts for database operations and avoid shared mutable repository state beyond the configured database handle.

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -49,6 +50,45 @@ func TestAPIServerCORS(t *testing.T) {
 			t.Fatalf("Access-Control-Allow-Headers = %q, want Content-Type", got)
 		}
 	})
+}
+
+func TestStartupEvents(t *testing.T) {
+	filename := filepath.Join(t.TempDir(), "startup.db")
+	server := NewServer(&filename)
+
+	expected := map[string]string{
+		"engine":     `{"id":1,"layer":"engine","status":"NOT DONE"}`,
+		"visualizer": `{"id":2,"layer":"visualizer","status":"NOT DONE"}`,
+	}
+	for layer, want := range expected {
+		request := httptest.NewRequest(http.MethodGet, "/event/"+layer, nil)
+		response := httptest.NewRecorder()
+		server.Handler.ServeHTTP(response, request)
+		if response.Code != http.StatusOK {
+			t.Fatalf("GET /event/%s status = %d, want %d; body = %q", layer, response.Code, http.StatusOK, response.Body.String())
+		}
+		if got := strings.TrimSpace(response.Body.String()); got != want {
+			t.Fatalf("GET /event/%s body = %s, want %s", layer, got, want)
+		}
+	}
+
+	restarted := NewServer(&filename)
+	createRequest := httptest.NewRequest(http.MethodPost, "/event", strings.NewReader(`{"layer":"extra","status":"ready"}`))
+	createResponse := httptest.NewRecorder()
+	restarted.Handler.ServeHTTP(createResponse, createRequest)
+	if createResponse.Code != http.StatusCreated {
+		t.Fatalf("POST /event status = %d, want %d; body = %q", createResponse.Code, http.StatusCreated, createResponse.Body.String())
+	}
+
+	getRequest := httptest.NewRequest(http.MethodGet, "/event/extra", nil)
+	getResponse := httptest.NewRecorder()
+	restarted.Handler.ServeHTTP(getResponse, getRequest)
+	if getResponse.Code != http.StatusOK {
+		t.Fatalf("GET /event/extra status = %d, want %d; body = %q", getResponse.Code, http.StatusOK, getResponse.Body.String())
+	}
+	if got, want := strings.TrimSpace(getResponse.Body.String()), `{"id":3,"layer":"extra","status":"ready"}`; got != want {
+		t.Fatalf("GET /event/extra body = %s, want %s", got, want)
+	}
 }
 
 func TestSwaggerServer(t *testing.T) {
