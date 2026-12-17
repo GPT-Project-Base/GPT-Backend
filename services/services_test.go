@@ -100,35 +100,17 @@ func TestEventService(t *testing.T) {
 	db := newServiceTestDB(t)
 	service := NewEventService(repositories.NewEventRepo(db))
 
-	if err := service.CreateOne(ctx, &models.Event{Layer: "layer", Status: "first"}); err != nil {
-		t.Fatalf("create event: %v", err)
-	}
-	event, err := service.GetFirstByLayer(ctx, "layer")
-	if err != nil || event.Status != "first" {
-		t.Fatalf("event = %+v, err = %v", event, err)
-	}
-	if _, err := service.GetFirstByLayer(ctx, "missing"); !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("missing event error = %v, want ErrRecordNotFound", err)
-	}
-
-	if err := service.SeedStartupEvents(ctx); err != nil {
-		t.Fatalf("seed startup events: %v", err)
-	}
-	for _, layer := range []string{"engine", "visualizer"} {
-		event, err := service.GetFirstByLayer(ctx, layer)
-		if err != nil || event.Status != "NOT DONE" {
-			t.Fatalf("%s event = %+v, err = %v", layer, event, err)
+	for _, status := range []string{"first", "second"} {
+		if err := service.CreateOne(ctx, &models.Event{Layer: "layer", Status: status}); err != nil {
+			t.Fatalf("create %s event: %v", status, err)
 		}
 	}
-	if err := service.SeedStartupEvents(ctx); err != nil {
-		t.Fatalf("seed startup events again: %v", err)
+	event, err := service.GetLatestByLayer(ctx, "layer")
+	if err != nil || event.Status != "second" {
+		t.Fatalf("event = %+v, err = %v, want latest event", event, err)
 	}
-	var seedCount int64
-	if err := db.Model(&models.Event{}).Where("layer IN ?", []string{"engine", "visualizer"}).Count(&seedCount).Error; err != nil {
-		t.Fatalf("count startup events: %v", err)
-	}
-	if seedCount != 2 {
-		t.Fatalf("startup event count = %d, want 2", seedCount)
+	if _, err := service.GetLatestByLayer(ctx, "missing"); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("missing event error = %v, want ErrRecordNotFound", err)
 	}
 }
 

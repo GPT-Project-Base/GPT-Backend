@@ -19,9 +19,9 @@ func (r *EventRepo) InsertOne(ctx context.Context, event *models.Event) error {
 	return r.db.WithContext(ctx).Create(event).Error
 }
 
-func (r *EventRepo) GetFirstByLayer(ctx context.Context, layer string) (*models.Event, error) {
+func (r *EventRepo) GetLatestByLayer(ctx context.Context, layer string) (*models.Event, error) {
 	var event models.Event
-	if err := r.db.WithContext(ctx).Where("layer = ?", layer).Order("id ASC").First(&event).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("layer = ?", layer).Order("id DESC").First(&event).Error; err != nil {
 		return nil, err
 	}
 	return &event, nil
