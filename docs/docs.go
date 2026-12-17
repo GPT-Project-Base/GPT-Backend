@@ -72,7 +72,7 @@ const docTemplate = `{
             }
         },
         "/event": {
-            "patch": {
+            "post": {
                 "consumes": [
                     "application/json"
                 ],
@@ -109,7 +109,7 @@ const docTemplate = `{
                 "tags": [
                     "events"
                 ],
-                "summary": "Get the first event for a layer",
+                "summary": "Get the most recent event for a layer",
                 "parameters": [
                     {
                         "type": "string",

@@ -146,14 +146,14 @@ func TestEventRepo(t *testing.T) {
 		t.Fatalf("insert second event: %v", err)
 	}
 
-	got, err := repo.GetFirstByLayer(ctx, "layer")
+	got, err := repo.GetLatestByLayer(ctx, "layer")
 	if err != nil {
 		t.Fatalf("get event: %v", err)
 	}
-	if got.ID != first.ID || got.Status != "first" {
-		t.Fatalf("event = %+v, want first event", got)
+	if got.ID != second.ID || got.Status != "second" {
+		t.Fatalf("event = %+v, want latest event", got)
 	}
-	if _, err := repo.GetFirstByLayer(ctx, "missing"); !errors.Is(err, gorm.ErrRecordNotFound) {
+	if _, err := repo.GetLatestByLayer(ctx, "missing"); !errors.Is(err, gorm.ErrRecordNotFound) {
 		t.Fatalf("missing event error = %v, want ErrRecordNotFound", err)
 	}
 }

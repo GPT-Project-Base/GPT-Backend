@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"net/http"
 	"time"
 
@@ -40,11 +39,7 @@ func NewMux(dbfile *string) *http.ServeMux {
 	routes.RegisterOpinionMux(mux, handlers.NewOpinionHandler(services.NewOpinionService(opinionRepo)))
 	routes.RegisterOpinionStateMux(mux, handlers.NewOpinionStateHandler(services.NewOpinionStateService(opinionStateRepo)))
 	routes.RegisterRelationStateMux(mux, handlers.NewRelationStateHandler(services.NewRelationStateService(relationStateRepo)))
-	eventService := services.NewEventService(eventRepo)
-	if err := eventService.SeedStartupEvents(context.Background()); err != nil {
-		panic(err)
-	}
-	routes.RegisterEventMux(mux, handlers.NewEventHandler(eventService))
+	routes.RegisterEventMux(mux, handlers.NewEventHandler(services.NewEventService(eventRepo)))
 
 	return mux
 }
@@ -56,7 +51,7 @@ func NewServer(dbfile *string) *http.Server {
 func withCORS(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)

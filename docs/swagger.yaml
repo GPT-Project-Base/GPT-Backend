@@ -286,7 +286,7 @@ paths:
       tags:
       - agents
   /event:
-    patch:
+    post:
       consumes:
       - application/json
       parameters:
@@ -325,7 +325,7 @@ paths:
           description: Event not found
         "500":
           description: Internal server error
-      summary: Get the first event for a layer
+      summary: Get the most recent event for a layer
       tags:
       - events
   /location:
