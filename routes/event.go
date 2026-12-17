@@ -7,6 +7,6 @@ import (
 )
 
 func RegisterEventMux(mux *http.ServeMux, handler *handlers.EventHandler) {
-	mux.HandleFunc("POST /event", handler.CreateHandler)
+	mux.HandleFunc("PATCH /event", handler.CreateHandler)
 	mux.HandleFunc("GET /event/{layername}", handler.GetByLayerHandler)
 }

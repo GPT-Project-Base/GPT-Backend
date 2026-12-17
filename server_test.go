@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -28,7 +29,7 @@ func TestAPIServerCORS(t *testing.T) {
 	t.Run("preflight request", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodOptions, "/agent", nil)
 		request.Header.Set("Origin", "http://localhost:8086")
-		request.Header.Set("Access-Control-Request-Method", http.MethodPost)
+		request.Header.Set("Access-Control-Request-Method", http.MethodPatch)
 		request.Header.Set("Access-Control-Request-Headers", "Content-Type")
 		response := httptest.NewRecorder()
 		server.Handler.ServeHTTP(response, request)
@@ -42,13 +43,52 @@ func TestAPIServerCORS(t *testing.T) {
 		if got := response.Header().Get("Access-Control-Allow-Origin"); got != "*" {
 			t.Fatalf("Access-Control-Allow-Origin = %q, want *", got)
 		}
-		if got := response.Header().Get("Access-Control-Allow-Methods"); !strings.Contains(got, http.MethodPost) {
-			t.Fatalf("Access-Control-Allow-Methods = %q, want POST", got)
+		if got := response.Header().Get("Access-Control-Allow-Methods"); !strings.Contains(got, http.MethodPost) || !strings.Contains(got, http.MethodPatch) {
+			t.Fatalf("Access-Control-Allow-Methods = %q, want POST and PATCH", got)
 		}
 		if got := response.Header().Get("Access-Control-Allow-Headers"); !strings.Contains(got, "Content-Type") {
 			t.Fatalf("Access-Control-Allow-Headers = %q, want Content-Type", got)
 		}
 	})
+}
+
+func TestStartupEvents(t *testing.T) {
+	filename := filepath.Join(t.TempDir(), "startup.db")
+	server := NewServer(&filename)
+
+	expected := map[string]string{
+		"engine":     `{"id":1,"layer":"engine","status":"NOT DONE"}`,
+		"visualizer": `{"id":2,"layer":"visualizer","status":"NOT DONE"}`,
+	}
+	for layer, want := range expected {
+		request := httptest.NewRequest(http.MethodGet, "/event/"+layer, nil)
+		response := httptest.NewRecorder()
+		server.Handler.ServeHTTP(response, request)
+		if response.Code != http.StatusOK {
+			t.Fatalf("GET /event/%s status = %d, want %d; body = %q", layer, response.Code, http.StatusOK, response.Body.String())
+		}
+		if got := strings.TrimSpace(response.Body.String()); got != want {
+			t.Fatalf("GET /event/%s body = %s, want %s", layer, got, want)
+		}
+	}
+
+	restarted := NewServer(&filename)
+	createRequest := httptest.NewRequest(http.MethodPatch, "/event", strings.NewReader(`{"layer":"extra","status":"ready"}`))
+	createResponse := httptest.NewRecorder()
+	restarted.Handler.ServeHTTP(createResponse, createRequest)
+	if createResponse.Code != http.StatusCreated {
+		t.Fatalf("PATCH /event status = %d, want %d; body = %q", createResponse.Code, http.StatusCreated, createResponse.Body.String())
+	}
+
+	getRequest := httptest.NewRequest(http.MethodGet, "/event/extra", nil)
+	getResponse := httptest.NewRecorder()
+	restarted.Handler.ServeHTTP(getResponse, getRequest)
+	if getResponse.Code != http.StatusOK {
+		t.Fatalf("GET /event/extra status = %d, want %d; body = %q", getResponse.Code, http.StatusOK, getResponse.Body.String())
+	}
+	if got, want := strings.TrimSpace(getResponse.Body.String()), `{"id":3,"layer":"extra","status":"ready"}`; got != want {
+		t.Fatalf("GET /event/extra body = %s, want %s", got, want)
+	}
 }
 
 func TestSwaggerServer(t *testing.T) {
@@ -102,7 +142,7 @@ func TestSwaggerServer(t *testing.T) {
 			"/opinion":           {http.MethodGet, http.MethodPost},
 			"/opinion/state":     {http.MethodGet, http.MethodPost},
 			"/relation":          {http.MethodGet, http.MethodPost},
-			"/event":             {http.MethodPost},
+			"/event":             {http.MethodPatch},
 			"/event/{layername}": {http.MethodGet},
 		}
 		if len(document.Paths) != len(expectedPaths) {

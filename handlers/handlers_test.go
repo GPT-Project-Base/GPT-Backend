@@ -174,9 +174,9 @@ func TestEventHandlers(t *testing.T) {
 	db := newHandlerTestDB(t)
 	h := NewEventHandler(services.NewEventService(repositories.NewEventRepo(db)))
 
-	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPost, "{", nil), http.StatusBadRequest)
-	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPost, `{"layer":"layer","status":"first"}`, nil), http.StatusCreated)
-	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPost, `{"layer":"layer","status":"second"}`, nil), http.StatusCreated)
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPatch, "{", nil), http.StatusBadRequest)
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPatch, `{"layer":"layer","status":"first"}`, nil), http.StatusCreated)
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPatch, `{"layer":"layer","status":"second"}`, nil), http.StatusCreated)
 	assertHandlerJSON(t, performHandlerRequest(h.GetByLayerHandler, http.MethodGet, "", map[string]string{"layername": "layer"}), `{"id":1,"layer":"layer","status":"first"}`)
 	assertHandlerEmpty(t, performHandlerRequest(h.GetByLayerHandler, http.MethodGet, "", map[string]string{"layername": "missing"}), http.StatusNotFound)
 	assertHandlerEmpty(t, performHandlerRequest(h.GetByLayerHandler, http.MethodGet, "", map[string]string{"layername": ""}), http.StatusBadRequest)
