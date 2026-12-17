@@ -132,11 +132,15 @@ definitions:
         type: integer
       name:
         type: string
+      opinion_states:
+        items:
+          $ref: '#/definitions/dto.OpinionStateGetDTO'
+        type: array
       opinions:
         items:
           $ref: '#/definitions/dto.OpinionGetDTO'
         type: array
-      relations:
+      relation_states:
         items:
           $ref: '#/definitions/dto.RelationStateGetDTO'
         type: array
@@ -157,11 +161,15 @@ definitions:
         type: integer
       name:
         type: string
+      opinion_states:
+        items:
+          $ref: '#/definitions/dto.OpinionStatePostDTO'
+        type: array
       opinions:
         items:
           $ref: '#/definitions/dto.OpinionPostDTO'
         type: array
-      relations:
+      relation_states:
         items:
           $ref: '#/definitions/dto.RelationStatePostDTO'
         type: array

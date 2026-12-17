@@ -9,11 +9,12 @@ import (
 )
 
 type ProjectInit struct {
-	Project   *models.Project
-	Opinions  []models.Opinion
-	Locations []models.Location
-	Agents    []models.Agent
-	Relations []models.RelationState
+	Project        *models.Project
+	Opinions       []models.Opinion
+	OpinionStates  []models.OpinionState
+	Locations      []models.Location
+	Agents         []models.Agent
+	RelationStates []models.RelationState
 }
 
 type ProjectState struct {
@@ -56,11 +57,12 @@ func (s *ProjectService) CreateInit(
 	ctx context.Context,
 	project *models.Project,
 	opinions []*models.Opinion,
+	opinionStates []*models.OpinionState,
 	locations []*models.Location,
 	agents []*models.Agent,
-	relations []*models.RelationState,
+	relationStates []*models.RelationState,
 ) error {
-	return s.projectRepo.InsertInit(ctx, project, opinions, locations, agents, relations)
+	return s.projectRepo.InsertInit(ctx, project, opinions, opinionStates, locations, agents, relationStates)
 }
 
 func (s *ProjectService) CreateState(
@@ -81,6 +83,10 @@ func (s *ProjectService) GetInit(ctx context.Context) (*ProjectInit, error) {
 	if err != nil {
 		return nil, err
 	}
+	opinionStates, err := s.opinionStateRepo.GetAll(ctx)
+	if err != nil {
+		return nil, err
+	}
 	locations, err := s.locationRepo.GetAll(ctx)
 	if err != nil {
 		return nil, err
@@ -89,16 +95,17 @@ func (s *ProjectService) GetInit(ctx context.Context) (*ProjectInit, error) {
 	if err != nil {
 		return nil, err
 	}
-	relations, err := s.relationStateRepo.GetAll(ctx)
+	relationStates, err := s.relationStateRepo.GetAll(ctx)
 	if err != nil {
 		return nil, err
 	}
 	return &ProjectInit{
-		Project:   project,
-		Opinions:  opinions,
-		Locations: locations,
-		Agents:    agents,
-		Relations: relations,
+		Project:        project,
+		Opinions:       opinions,
+		OpinionStates:  opinionStates,
+		Locations:      locations,
+		Agents:         agents,
+		RelationStates: relationStates,
 	}, nil
 }
 
