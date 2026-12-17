@@ -41,4 +41,4 @@ go.work.sum
 # Project Specific
 gpt-backend
 test.db
-
+main.db
