@@ -6,11 +6,11 @@ type ProjectInitGetDTO struct {
 	Name           string                `json:"name"`
 	Seed           int64                 `json:"seed"`
 	MaxFrames      uint                  `json:"max_frames"`
+	Agents         []AgentGetDTO         `json:"agents"`
 	Opinions       []OpinionGetDTO       `json:"opinions"`
 	OpinionStates  []OpinionStateGetDTO  `json:"opinion_states"`
 	Locations      []LocationGetDTO      `json:"locations"`
 	LocationStates []LocationStateGetDTO `json:"location_states"`
-	Agents         []AgentGetDTO         `json:"agents"`
 	RelationStates []RelationStateGetDTO `json:"relation_states"`
 }
 
@@ -18,11 +18,11 @@ type ProjectInitPostDTO struct {
 	Name           string                 `json:"name"`
 	Seed           int64                  `json:"seed"`
 	MaxFrames      uint                   `json:"max_frames"`
+	Agents         []AgentPostDTO         `json:"agents"`
 	Opinions       []OpinionPostDTO       `json:"opinions"`
 	OpinionStates  []OpinionStatePostDTO  `json:"opinion_states"`
 	Locations      []LocationPostDTO      `json:"locations"`
 	LocationStates []LocationStatePostDTO `json:"location_states"`
-	Agents         []AgentPostDTO         `json:"agents"`
 	RelationStates []RelationStatePostDTO `json:"relation_states"`
 }
 

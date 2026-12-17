@@ -158,11 +158,11 @@ func TestContainerFlow(t *testing.T) {
 	body = request(t, http.MethodGet, "/event/visualizer", "", http.StatusOK)
 	assertJSONBody(t, body, `{"id":2,"layer":"visualizer","status":"NOT DONE"}`)
 
-	projectBody := `{"name":"project","seed":7,"max_frames":8,"opinions":[{"opinion_id":1,"topic":"topic"}],"opinion_states":[{"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"location_id":2,"links":[3]}],"location_states":[{"agent_id":4,"location_id":2,"frame":1}],"agents":[{"agent_id":4,"name":"observer"},{"agent_id":5,"name":"observee"}],"relation_states":[{"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`
+	projectBody := `{"name":"project","seed":7,"max_frames":8,"agents":[{"agent_id":4,"name":"observer"},{"agent_id":5,"name":"observee"}],"opinions":[{"opinion_id":1,"topic":"topic"}],"opinion_states":[{"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"location_id":2,"links":[3]}],"location_states":[{"agent_id":4,"location_id":2,"frame":1}],"relation_states":[{"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`
 	body = request(t, http.MethodPost, "/project", projectBody, http.StatusCreated)
 	assertEmptyBody(t, body)
 	body = request(t, http.MethodGet, "/project", "", http.StatusOK)
-	assertJSONBody(t, body, `{"name":"project","seed":7,"max_frames":8,"opinions":[{"id":1,"topic":"topic"}],"opinion_states":[{"id":1,"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"id":2,"links":[3]}],"location_states":[{"id":1,"agent_id":4,"location_id":2,"frame":1}],"agents":[{"id":4,"name":"observer","susceptibility":0,"willingness":0},{"id":5,"name":"observee","susceptibility":0,"willingness":0}],"relation_states":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`)
+	assertJSONBody(t, body, `{"name":"project","seed":7,"max_frames":8,"agents":[{"id":4,"name":"observer","susceptibility":0,"willingness":0},{"id":5,"name":"observee","susceptibility":0,"willingness":0}],"opinions":[{"id":1,"topic":"topic"}],"opinion_states":[{"id":1,"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"id":2,"links":[3]}],"location_states":[{"id":1,"agent_id":4,"location_id":2,"frame":1}],"relation_states":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`)
 
 	stateBody := `{"relation_states":[],"opinion_states":[{"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":2}],"location_states":[{"agent_id":4,"location_id":2,"frame":2}]}`
 	body = request(t, http.MethodPost, "/project/state", stateBody, http.StatusCreated)
