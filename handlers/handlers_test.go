@@ -94,8 +94,8 @@ func TestCollectionHandlers(t *testing.T) {
 				h := NewAgentHandler(services.NewAgentService(repositories.NewAgentRepo(db)))
 				return h.CreateHandler, h.GetAllHandler
 			},
-			postBody:  `[{"id":10,"name":"n","susceptibility":0.5,"willingness":0.25}]`,
-			duplicate: `[{"id":10,"name":"dup"}]`,
+			postBody:  `[{"agent_id":10,"name":"n","susceptibility":0.5,"willingness":0.25}]`,
+			duplicate: `[{"agent_id":10,"name":"dup"}]`,
 			expected:  `[{"id":10,"name":"n","susceptibility":0.5,"willingness":0.25}]`,
 		},
 		{
@@ -104,8 +104,8 @@ func TestCollectionHandlers(t *testing.T) {
 				h := NewLocationHandler(services.NewLocationService(repositories.NewLocationRepo(db)))
 				return h.CreateHandler, h.GetAllHandler
 			},
-			postBody:  `[{"id":11,"links":[1,2]}]`,
-			duplicate: `[{"id":11,"links":[]}]`,
+			postBody:  `[{"location_id":11,"links":[1,2]}]`,
+			duplicate: `[{"location_id":11,"links":[]}]`,
 			expected:  `[{"id":11,"links":[1,2]}]`,
 		},
 		{
@@ -114,8 +114,8 @@ func TestCollectionHandlers(t *testing.T) {
 				h := NewOpinionHandler(services.NewOpinionService(repositories.NewOpinionRepo(db)))
 				return h.CreateHandler, h.GetAllHandler
 			},
-			postBody:  `[{"id":12,"topic":"topic"}]`,
-			duplicate: `[{"id":12,"topic":"dup"}]`,
+			postBody:  `[{"opinion_id":12,"topic":"topic"}]`,
+			duplicate: `[{"opinion_id":12,"topic":"dup"}]`,
 			expected:  `[{"id":12,"topic":"topic"}]`,
 		},
 		{
@@ -174,9 +174,9 @@ func TestEventHandlers(t *testing.T) {
 	db := newHandlerTestDB(t)
 	h := NewEventHandler(services.NewEventService(repositories.NewEventRepo(db)))
 
-	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPost, "{", nil), http.StatusBadRequest)
-	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPost, `{"layer":"layer","status":"first"}`, nil), http.StatusCreated)
-	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPost, `{"layer":"layer","status":"second"}`, nil), http.StatusCreated)
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPatch, "{", nil), http.StatusBadRequest)
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPatch, `{"layer":"layer","status":"first"}`, nil), http.StatusCreated)
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPatch, `{"layer":"layer","status":"second"}`, nil), http.StatusCreated)
 	assertHandlerJSON(t, performHandlerRequest(h.GetByLayerHandler, http.MethodGet, "", map[string]string{"layername": "layer"}), `{"id":1,"layer":"layer","status":"first"}`)
 	assertHandlerEmpty(t, performHandlerRequest(h.GetByLayerHandler, http.MethodGet, "", map[string]string{"layername": "missing"}), http.StatusNotFound)
 	assertHandlerEmpty(t, performHandlerRequest(h.GetByLayerHandler, http.MethodGet, "", map[string]string{"layername": ""}), http.StatusBadRequest)
@@ -199,7 +199,7 @@ func TestProjectHandlers(t *testing.T) {
 	assertHandlerEmpty(t, performHandlerRequest(h.CreateProjectHandler, http.MethodPost, "{", nil), http.StatusBadRequest)
 	assertHandlerEmpty(t, performHandlerRequest(h.CreateProjectStateHandler, http.MethodPost, "{", nil), http.StatusBadRequest)
 
-	projectBody := `{"name":"project","seed":7,"max_frames":8,"opinions":[{"id":1,"topic":"topic"}],"opinion_states":[{"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"id":2,"links":[3]}],"location_states":[{"agent_id":4,"location_id":2,"frame":1}],"agents":[{"id":4,"name":"observer","susceptibility":0.1,"willingness":0.2},{"id":5,"name":"observee"}],"relation_states":[{"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`
+	projectBody := `{"name":"project","seed":7,"max_frames":8,"opinions":[{"opinion_id":1,"topic":"topic"}],"opinion_states":[{"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"location_id":2,"links":[3]}],"agents":[{"agent_id":4,"name":"observer","susceptibility":0.1,"willingness":0.2},{"agent_id":5,"name":"observee"}],"relation_states":[{"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`
 	assertHandlerEmpty(t, performHandlerRequest(h.CreateProjectHandler, http.MethodPost, projectBody, nil), http.StatusCreated)
 	assertHandlerJSON(t, performHandlerRequest(h.GetProjectHandler, http.MethodGet, "", nil), `{"name":"project","seed":7,"max_frames":8,"opinions":[{"id":1,"topic":"topic"}],"opinion_states":[{"id":1,"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"id":2,"links":[3]}],"location_states":[{"id":1,"agent_id":4,"location_id":2,"frame":1}],"agents":[{"id":4,"name":"observer","susceptibility":0.1,"willingness":0.2},{"id":5,"name":"observee","susceptibility":0,"willingness":0}],"relation_states":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`)
 
@@ -209,7 +209,7 @@ func TestProjectHandlers(t *testing.T) {
 	assertHandlerEmpty(t, performHandlerRequest(h.CreateProjectStateHandler, http.MethodPost, stateBody, nil), http.StatusCreated)
 	assertHandlerJSON(t, performHandlerRequest(h.GetProjectStateHandler, http.MethodGet, "", nil), `{"relation_states":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4},{"id":2,"observer_id":4,"observee_id":5,"frame":2,"familiarity":0,"judgement":0}],"opinion_states":[{"id":1,"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1},{"id":2,"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":2}],"location_states":[{"id":1,"agent_id":4,"location_id":2,"frame":1},{"id":2,"agent_id":4,"location_id":2,"frame":2}]}`)
 
-	badBody := `{"name":"bad","agents":[{"id":9,"name":"dup"},{"id":9,"name":"dup"}]}`
+	badBody := `{"name":"bad","agents":[{"agent_id":9,"name":"dup"},{"agent_id":9,"name":"dup"}]}`
 	assertHandlerEmpty(t, performHandlerRequest(h.CreateProjectHandler, http.MethodPost, badBody, nil), http.StatusBadRequest)
 	// The original project is still the first project; the failed insert was rolled back.
 	assertHandlerJSON(t, performHandlerRequest(h.GetProjectHandler, http.MethodGet, "", nil), `{"name":"project","seed":7,"max_frames":8,"opinions":[{"id":1,"topic":"topic"}],"opinion_states":[{"id":1,"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1},{"id":2,"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":2}],"locations":[{"id":2,"links":[3]}],"location_states":[{"id":1,"agent_id":4,"location_id":2,"frame":1},{"id":2,"agent_id":4,"location_id":2,"frame":2}],"agents":[{"id":4,"name":"observer","susceptibility":0.1,"willingness":0.2},{"id":5,"name":"observee","susceptibility":0,"willingness":0}],"relation_states":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4},{"id":2,"observer_id":4,"observee_id":5,"frame":2,"familiarity":0,"judgement":0}]}`)

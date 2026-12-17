@@ -106,7 +106,7 @@ func TestRoutes(t *testing.T) {
 	assertRouteStatus(t, performRouteRequest(mux, http.MethodGet, "/event/missing", ""), http.StatusNotFound)
 
 	// Project and state routes.
-	projectBody := `{"name":"project","seed":1,"max_frames":2,"opinions":[{"id":1,"topic":"topic"}],"opinion_states":[{"agent_id":3,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"id":2,"links":[]}],"location_states":[{"agent_id":3,"location_id":2,"frame":1}],"agents":[{"id":3,"name":"observer"},{"id":4,"name":"observee"}],"relation_states":[{"observer_id":3,"observee_id":4,"frame":1}]}`
+	projectBody := `{"name":"project","seed":1,"max_frames":2,"opinions":[{"opinion_id":1,"topic":"topic"}],"opinion_states":[{"agent_id":3,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"location_id":2,"links":[]}],"agents":[{"agent_id":3,"name":"observer"},{"agent_id":4,"name":"observee"}],"relation_states":[{"observer_id":3,"observee_id":4,"frame":1}]}`
 	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/project", projectBody), http.StatusCreated)
 	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, "/project", ""), `{"name":"project","seed":1,"max_frames":2,"opinions":[{"id":1,"topic":"topic"}],"opinion_states":[{"id":1,"agent_id":3,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"id":2,"links":[]}],"location_states":[{"id":1,"agent_id":3,"location_id":2,"frame":1}],"agents":[{"id":3,"name":"observer","susceptibility":0,"willingness":0},{"id":4,"name":"observee","susceptibility":0,"willingness":0}],"relation_states":[{"id":1,"observer_id":3,"observee_id":4,"frame":1,"familiarity":0,"judgement":0}]}`)
 	stateBody := `{"relation_states":[],"opinion_states":[{"agent_id":3,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"location_states":[{"agent_id":3,"location_id":2,"frame":1}]}`
@@ -114,10 +114,11 @@ func TestRoutes(t *testing.T) {
 	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, "/project/state", ""), `{"relation_states":[{"id":1,"observer_id":3,"observee_id":4,"frame":1,"familiarity":0,"judgement":0}],"opinion_states":[{"id":1,"agent_id":3,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1},{"id":2,"agent_id":3,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"location_states":[{"id":1,"agent_id":3,"location_id":2,"frame":1},{"id":2,"agent_id":3,"location_id":2,"frame":1}]}`)
 
 	// Event routes.
-	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/event", `{"layer":"layer","status":"ready"}`), http.StatusCreated)
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/event", `{"layer":"layer","status":"ready"}`), http.StatusMethodNotAllowed)
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodPatch, "/event", `{"layer":"layer","status":"ready"}`), http.StatusCreated)
 	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, "/event/layer", ""), `{"id":1,"layer":"layer","status":"ready"}`)
 
-	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/agent", `[{"id":5,"name":"extra"}]`), http.StatusCreated)
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/agent", `[{"agent_id":5,"name":"extra"}]`), http.StatusCreated)
 	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, "/agent", ""), `[{"id":3,"name":"observer","susceptibility":0,"willingness":0},{"id":4,"name":"observee","susceptibility":0,"willingness":0},{"id":5,"name":"extra","susceptibility":0,"willingness":0}]`)
 
 	assertRouteStatus(t, performRouteRequest(mux, http.MethodPut, "/agent", ""), http.StatusMethodNotAllowed)

@@ -69,7 +69,7 @@
             }
         },
         "/event": {
-            "post": {
+            "patch": {
                 "consumes": [
                     "application/json"
                 ],
@@ -543,7 +543,7 @@
         "dto.AgentPostDTO": {
             "type": "object",
             "properties": {
-                "id": {
+                "agent_id": {
                     "type": "integer"
                 },
                 "name": {
@@ -599,14 +599,14 @@
         "dto.LocationPostDTO": {
             "type": "object",
             "properties": {
-                "id": {
-                    "type": "integer"
-                },
                 "links": {
                     "type": "array",
                     "items": {
                         "type": "integer"
                     }
+                },
+                "location_id": {
+                    "type": "integer"
                 }
             }
         },
@@ -655,7 +655,7 @@
         "dto.OpinionPostDTO": {
             "type": "object",
             "properties": {
-                "id": {
+                "opinion_id": {
                     "type": "integer"
                 },
                 "topic": {

@@ -110,6 +110,26 @@ func TestEventService(t *testing.T) {
 	if _, err := service.GetFirstByLayer(ctx, "missing"); !errors.Is(err, gorm.ErrRecordNotFound) {
 		t.Fatalf("missing event error = %v, want ErrRecordNotFound", err)
 	}
+
+	if err := service.SeedStartupEvents(ctx); err != nil {
+		t.Fatalf("seed startup events: %v", err)
+	}
+	for _, layer := range []string{"engine", "visualizer"} {
+		event, err := service.GetFirstByLayer(ctx, layer)
+		if err != nil || event.Status != "NOT DONE" {
+			t.Fatalf("%s event = %+v, err = %v", layer, event, err)
+		}
+	}
+	if err := service.SeedStartupEvents(ctx); err != nil {
+		t.Fatalf("seed startup events again: %v", err)
+	}
+	var seedCount int64
+	if err := db.Model(&models.Event{}).Where("layer IN ?", []string{"engine", "visualizer"}).Count(&seedCount).Error; err != nil {
+		t.Fatalf("count startup events: %v", err)
+	}
+	if seedCount != 2 {
+		t.Fatalf("startup event count = %d, want 2", seedCount)
+	}
 }
 
 func TestProjectService(t *testing.T) {

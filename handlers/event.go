@@ -22,7 +22,7 @@ func NewEventHandler(service *services.EventService) *EventHandler {
 // @Param request body dto.EventPostDTO true "Event to create"
 // @Success 201 "Created"
 // @Failure 400 "Malformed JSON or insert failure"
-// @Router /event [post]
+// @Router /event [patch]
 func (h *EventHandler) CreateHandler(w http.ResponseWriter, r *http.Request) {
 	var request dto.EventPostDTO
 	if !decodeJSON(w, r, &request) {

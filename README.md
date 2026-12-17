@@ -73,17 +73,19 @@ GET  /relation
 POST /relation
 
 GET  /event/{layername}
-POST /event
+PATCH /event
 ```
 
-Collection GET endpoints return `200` with `[]` when empty. Singular GET endpoints return `404` when no matching row exists. Successful POST requests return `201` with no body; malformed input or a failed insert returns `400`, with nested inserts rolled back transactionally.
+Collection GET endpoints return `200` with `[]` when empty. Singular GET endpoints return `404` when no matching row exists. Successful POST requests and `PATCH /event` return `201` with no body; malformed input or a failed insert returns `400`, with nested inserts rolled back transactionally.
+
+On startup, the server ensures events for layers `engine` and `visualizer` exist with status `NOT DONE`, inserting them only if those layers are missing.
 
 For example, create an agent and then list agents:
 
 ```sh
 curl -i -X POST http://localhost:8080/agent \
   -H 'Content-Type: application/json' \
-  -d '[{"id":1,"name":"Example","susceptibility":0.5,"willingness":0.25}]'
+  -d '[{"agent_id":1,"name":"Example","susceptibility":0.5,"willingness":0.25}]'
 
 curl -i http://localhost:8080/agent
 ```

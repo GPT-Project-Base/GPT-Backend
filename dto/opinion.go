@@ -3,7 +3,7 @@ package dto
 import "github.com/gpt-backend/models"
 
 type OpinionPostDTO struct {
-	ID    uint   `json:"id"`
+	ID    uint   `json:"opinion_id"`
 	Topic string `json:"topic"`
 }
 

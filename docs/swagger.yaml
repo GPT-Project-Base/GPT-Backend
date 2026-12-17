@@ -13,7 +13,7 @@ definitions:
     type: object
   dto.AgentPostDTO:
     properties:
-      id:
+      agent_id:
         type: integer
       name:
         type: string
@@ -49,12 +49,12 @@ definitions:
     type: object
   dto.LocationPostDTO:
     properties:
-      id:
-        type: integer
       links:
         items:
           type: integer
         type: array
+      location_id:
+        type: integer
     type: object
   dto.LocationStateGetDTO:
     properties:
@@ -85,7 +85,7 @@ definitions:
     type: object
   dto.OpinionPostDTO:
     properties:
-      id:
+      opinion_id:
         type: integer
       topic:
         type: string
@@ -286,7 +286,7 @@ paths:
       tags:
       - agents
   /event:
-    post:
+    patch:
       consumes:
       - application/json
       parameters:
