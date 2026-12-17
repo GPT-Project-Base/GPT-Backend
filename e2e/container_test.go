@@ -17,8 +17,9 @@ import (
 )
 
 var (
-	baseURL    string
-	httpClient = &http.Client{Timeout: 5 * time.Second}
+	baseURL        string
+	swaggerBaseURL string
+	httpClient     = &http.Client{Timeout: 5 * time.Second}
 )
 
 func TestMain(m *testing.M) {
@@ -45,7 +46,15 @@ func runContainerTests(m *testing.M) int {
 		}
 	}()
 
-	if err := runDocker(root, "run", "--detach", "--name", container, "--publish", "127.0.0.1::8080", image); err != nil {
+	if err := runDocker(
+		root,
+		"run",
+		"--detach",
+		"--name", container,
+		"--publish", "127.0.0.1::8080",
+		"--publish", "127.0.0.1::8086",
+		image,
+	); err != nil {
 		return 1
 	}
 	defer func() {
@@ -60,8 +69,19 @@ func runContainerTests(m *testing.M) int {
 	}
 	baseURL = "http://" + strings.TrimSpace(address)
 
-	if err := waitForServer(baseURL, 30*time.Second); err != nil {
+	swaggerAddress, err := dockerOutput(root, "port", container, "8086/tcp")
+	if err != nil {
+		return 1
+	}
+	swaggerBaseURL = "http://" + strings.TrimSpace(swaggerAddress)
+
+	if err := waitForServer(baseURL, "/agent/0", http.StatusBadRequest, 30*time.Second); err != nil {
 		fmt.Fprintf(os.Stderr, "container did not become ready: %v\n", err)
+		printContainerLogs(root, container)
+		return 1
+	}
+	if err := waitForServer(swaggerBaseURL, "/swagger/doc.json", http.StatusOK, 30*time.Second); err != nil {
+		fmt.Fprintf(os.Stderr, "Swagger server did not become ready: %v\n", err)
 		printContainerLogs(root, container)
 		return 1
 	}
@@ -103,12 +123,12 @@ func printContainerLogs(directory, container string) {
 	fmt.Fprintf(os.Stderr, "Container logs:\n%s\n", output)
 }
 
-func waitForServer(url string, timeout time.Duration) error {
+func waitForServer(url, path string, expectedStatus int, timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
 	var lastErr error
 
 	for time.Now().Before(deadline) {
-		request, err := http.NewRequest(http.MethodGet, url+"/agent/0", nil)
+		request, err := http.NewRequest(http.MethodGet, url+path, nil)
 		if err != nil {
 			return err
 		}
@@ -116,10 +136,10 @@ func waitForServer(url string, timeout time.Duration) error {
 		if err == nil {
 			_, readErr := io.Copy(io.Discard, response.Body)
 			closeErr := response.Body.Close()
-			if response.StatusCode == http.StatusBadRequest && readErr == nil && closeErr == nil {
+			if response.StatusCode == expectedStatus && readErr == nil && closeErr == nil {
 				return nil
 			}
-			lastErr = fmt.Errorf("readiness status = %d, want %d", response.StatusCode, http.StatusBadRequest)
+			lastErr = fmt.Errorf("readiness status = %d, want %d", response.StatusCode, expectedStatus)
 		} else {
 			lastErr = err
 		}
@@ -199,6 +219,35 @@ func TestContainerValidation(t *testing.T) {
 	request(t, http.MethodPost, "/agent", "{", http.StatusBadRequest)
 	request(t, http.MethodGet, "/agent/not-a-number", "", http.StatusBadRequest)
 	request(t, http.MethodGet, "/agent/999999", "", http.StatusNotFound)
+}
+
+func TestContainerSwagger(t *testing.T) {
+	response, err := httpClient.Get(swaggerBaseURL + "/swagger/doc.json")
+	if err != nil {
+		t.Fatalf("get Swagger document: %v", err)
+	}
+	defer response.Body.Close()
+
+	body, err := io.ReadAll(response.Body)
+	if err != nil {
+		t.Fatalf("read Swagger document: %v", err)
+	}
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("Swagger status = %d, want %d; body = %q", response.StatusCode, http.StatusOK, body)
+	}
+	if contentType := response.Header.Get("Content-Type"); !strings.HasPrefix(contentType, "application/json") {
+		t.Fatalf("Swagger Content-Type = %q, want application/json", contentType)
+	}
+
+	var document struct {
+		Paths map[string]json.RawMessage `json:"paths"`
+	}
+	if err := json.Unmarshal(body, &document); err != nil {
+		t.Fatalf("decode Swagger document: %v", err)
+	}
+	if len(document.Paths) != 8 {
+		t.Fatalf("documented path count = %d, want 8", len(document.Paths))
+	}
 }
 
 func request(t *testing.T, method, path, body string, expectedStatus int) []byte {
