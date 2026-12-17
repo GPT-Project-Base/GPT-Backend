@@ -152,6 +152,7 @@ The image builds a static Linux binary and runs as an unprivileged user on Alpin
 - After every completed task, inspect the current staged changes and draft an appropriate commit message in the chat.
 - Present the proposed message and wait for explicit manual approval. Do not commit before receiving that approval.
 - Once approved, commit the staged changes using the approved message. Do not include unrelated unstaged changes.
+- After creating the approved commit, also update the local `main` branch to include the new commit (for example, by fast-forwarding or merging the task branch into `main`) so `main` stays current with approved changes.
 - If there are no staged changes, report that fact and do not create an empty commit.
 
 ### Message format
