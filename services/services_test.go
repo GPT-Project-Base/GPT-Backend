@@ -158,7 +158,8 @@ func TestProjectService(t *testing.T) {
 	agents := []*models.Agent{{Model: gorm.Model{ID: 5}, Name: "a"}, {Model: gorm.Model{ID: 6}, Name: "b"}}
 	relations := []*models.RelationState{{ObserverID: 5, ObserveeID: 6, Frame: 1}}
 	opinionStates := []*models.OpinionState{{AgentID: 5, OpinionID: 3, Frame: 1}}
-	if err := service.CreateInit(ctx, project, opinions, opinionStates, locations, agents, relations); err != nil {
+	locationStates := []*models.LocationState{{AgentID: 5, LocationID: 4, Frame: 1}}
+	if err := service.CreateInit(ctx, project, opinions, opinionStates, locations, locationStates, agents, relations); err != nil {
 		t.Fatalf("create project init: %v", err)
 	}
 
@@ -166,7 +167,7 @@ func TestProjectService(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get project init: %v", err)
 	}
-	if initData.Project.Name != "project" || len(initData.Opinions) != 1 || len(initData.OpinionStates) != 1 || len(initData.Locations) != 1 || len(initData.Agents) != 2 || len(initData.RelationStates) != 1 {
+	if initData.Project.Name != "project" || len(initData.Opinions) != 1 || len(initData.OpinionStates) != 1 || len(initData.Locations) != 1 || len(initData.LocationStates) != 1 || len(initData.Agents) != 2 || len(initData.RelationStates) != 1 {
 		t.Fatalf("project init = %+v", initData)
 	}
 
@@ -182,7 +183,7 @@ func TestProjectService(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get project state: %v", err)
 	}
-	if len(state.Relations) != 2 || len(state.OpinionStates) != 2 || len(state.LocationStates) != 1 {
+	if len(state.Relations) != 2 || len(state.OpinionStates) != 2 || len(state.LocationStates) != 2 {
 		t.Fatalf("project state = %+v", state)
 	}
 }

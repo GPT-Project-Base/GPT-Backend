@@ -29,8 +29,8 @@ func (h *ProjectHandler) CreateProjectHandler(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	project, opinions, opinionStates, locations, agents, relationStates := request.ToModels()
-	if err := h.service.CreateInit(r.Context(), project, opinions, opinionStates, locations, agents, relationStates); err != nil {
+	project, opinions, opinionStates, locations, locationStates, agents, relationStates := request.ToModels()
+	if err := h.service.CreateInit(r.Context(), project, opinions, opinionStates, locations, locationStates, agents, relationStates); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
@@ -56,6 +56,7 @@ func (h *ProjectHandler) GetProjectHandler(w http.ResponseWriter, r *http.Reques
 		initData.Opinions,
 		initData.OpinionStates,
 		initData.Locations,
+		initData.LocationStates,
 		initData.Agents,
 		initData.RelationStates,
 	)

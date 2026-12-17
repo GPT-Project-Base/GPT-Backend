@@ -13,6 +13,7 @@ type ProjectInit struct {
 	Opinions       []models.Opinion
 	OpinionStates  []models.OpinionState
 	Locations      []models.Location
+	LocationStates []models.LocationState
 	Agents         []models.Agent
 	RelationStates []models.RelationState
 }
@@ -59,10 +60,11 @@ func (s *ProjectService) CreateInit(
 	opinions []*models.Opinion,
 	opinionStates []*models.OpinionState,
 	locations []*models.Location,
+	locationStates []*models.LocationState,
 	agents []*models.Agent,
 	relationStates []*models.RelationState,
 ) error {
-	return s.projectRepo.InsertInit(ctx, project, opinions, opinionStates, locations, agents, relationStates)
+	return s.projectRepo.InsertInit(ctx, project, opinions, opinionStates, locations, locationStates, agents, relationStates)
 }
 
 func (s *ProjectService) CreateState(
@@ -91,6 +93,10 @@ func (s *ProjectService) GetInit(ctx context.Context) (*ProjectInit, error) {
 	if err != nil {
 		return nil, err
 	}
+	locationStates, err := s.locationStateRepo.GetAll(ctx)
+	if err != nil {
+		return nil, err
+	}
 	agents, err := s.agentRepo.GetAll(ctx)
 	if err != nil {
 		return nil, err
@@ -104,6 +110,7 @@ func (s *ProjectService) GetInit(ctx context.Context) (*ProjectInit, error) {
 		Opinions:       opinions,
 		OpinionStates:  opinionStates,
 		Locations:      locations,
+		LocationStates: locationStates,
 		Agents:         agents,
 		RelationStates: relationStates,
 	}, nil

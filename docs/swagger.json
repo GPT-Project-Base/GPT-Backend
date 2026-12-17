@@ -715,6 +715,12 @@
                         "$ref": "#/definitions/dto.AgentGetDTO"
                     }
                 },
+                "location_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LocationStateGetDTO"
+                    }
+                },
                 "locations": {
                     "type": "array",
                     "items": {
@@ -757,6 +763,12 @@
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.AgentPostDTO"
+                    }
+                },
+                "location_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LocationStatePostDTO"
                     }
                 },
                 "locations": {

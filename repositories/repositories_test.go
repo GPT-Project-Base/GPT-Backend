@@ -169,7 +169,8 @@ func TestProjectRepo(t *testing.T) {
 	agents := []*models.Agent{{Model: gorm.Model{ID: 4}, Name: "observer"}, {Model: gorm.Model{ID: 5}, Name: "observee"}}
 	relations := []*models.RelationState{{ObserverID: 4, ObserveeID: 5, Frame: 1, Familiarity: 0.2, Judgement: 0.3}}
 	initOpinionStates := []*models.OpinionState{{AgentID: 4, OpinionID: 1, Value: 0.5, Confidence: 0.6, Frame: 1}}
-	if err := repo.InsertInit(ctx, project, opinions, initOpinionStates, locations, agents, relations); err != nil {
+	initLocationStates := []*models.LocationState{{AgentID: 4, LocationID: 2, Frame: 1}}
+	if err := repo.InsertInit(ctx, project, opinions, initOpinionStates, locations, initLocationStates, agents, relations); err != nil {
 		t.Fatalf("insert project init: %v", err)
 	}
 
@@ -193,7 +194,7 @@ func TestProjectRepo(t *testing.T) {
 	if got, err := NewOpinionStateRepo(db).GetAll(ctx); err != nil || len(got) != 2 {
 		t.Fatalf("opinion states = %+v, err = %v", got, err)
 	}
-	if got, err := NewLocationStateRepo(db).GetAll(ctx); err != nil || len(got) != 1 {
+	if got, err := NewLocationStateRepo(db).GetAll(ctx); err != nil || len(got) != 2 {
 		t.Fatalf("location states = %+v, err = %v", got, err)
 	}
 }
@@ -208,7 +209,7 @@ func TestProjectRepoRollsBackOnInsertFailure(t *testing.T) {
 		{Model: gorm.Model{ID: 99}, Name: "duplicate"},
 		{Model: gorm.Model{ID: 99}, Name: "duplicate"},
 	}
-	if err := repo.InsertInit(ctx, project, nil, nil, nil, agents, nil); err == nil {
+	if err := repo.InsertInit(ctx, project, nil, nil, nil, nil, agents, nil); err == nil {
 		t.Fatal("insert project init succeeded, want duplicate key error")
 	}
 	if _, err := repo.GetFirst(ctx); !errors.Is(err, gorm.ErrRecordNotFound) {

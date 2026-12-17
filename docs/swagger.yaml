@@ -124,6 +124,10 @@ definitions:
         items:
           $ref: '#/definitions/dto.AgentGetDTO'
         type: array
+      location_states:
+        items:
+          $ref: '#/definitions/dto.LocationStateGetDTO'
+        type: array
       locations:
         items:
           $ref: '#/definitions/dto.LocationGetDTO'
@@ -152,6 +156,10 @@ definitions:
       agents:
         items:
           $ref: '#/definitions/dto.AgentPostDTO'
+        type: array
+      location_states:
+        items:
+          $ref: '#/definitions/dto.LocationStatePostDTO'
         type: array
       locations:
         items:
