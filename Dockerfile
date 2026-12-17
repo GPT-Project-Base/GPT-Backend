@@ -21,6 +21,6 @@ COPY --from=build /out/gpt-backend /usr/local/bin/gpt-backend
 USER app
 WORKDIR /data
 VOLUME ["/data"]
-EXPOSE 8080
+EXPOSE 8080 8086
 
 ENTRYPOINT ["/usr/local/bin/gpt-backend"]

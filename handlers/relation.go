@@ -11,6 +11,15 @@ type RelationHandler struct {
 	relationService services.RelationService
 }
 
+// CreateHandler godoc
+// @Summary Create a relation
+// @Tags relations
+// @Accept json
+// @Param request body dto.RelationCreate true "Relation to create"
+// @Success 201 "Created"
+// @Failure 400 "Malformed JSON"
+// @Failure 500 "Internal server error"
+// @Router /relation [post]
 func (h *RelationHandler) CreateHandler(w http.ResponseWriter, r *http.Request) {
 	var request dto.RelationCreate
 	if !decodeJSON(w, r, &request) {
@@ -26,6 +35,16 @@ func (h *RelationHandler) CreateHandler(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusCreated)
 }
 
+// GetOneByIdHandler godoc
+// @Summary Get a relation by ID
+// @Tags relations
+// @Produce json
+// @Param id path int true "Relation ID" minimum(1)
+// @Success 200 {object} dto.RelationResponse
+// @Failure 400 "Invalid ID"
+// @Failure 404 "Relation not found"
+// @Failure 500 "Internal server error"
+// @Router /relation/{id} [get]
 func (h *RelationHandler) GetOneByIdHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
@@ -41,6 +60,17 @@ func (h *RelationHandler) GetOneByIdHandler(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, http.StatusOK, dto.NewRelationResponse(relation))
 }
 
+// UpdateHandler godoc
+// @Summary Partially update a relation
+// @Tags relations
+// @Accept json
+// @Param id path int true "Relation ID" minimum(1)
+// @Param request body dto.RelationUpdate true "Fields to update"
+// @Success 204 "No Content"
+// @Failure 400 "Invalid ID or malformed JSON"
+// @Failure 404 "Relation not found"
+// @Failure 500 "Internal server error"
+// @Router /relation/{id} [patch]
 func (h *RelationHandler) UpdateHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {
@@ -67,6 +97,15 @@ func (h *RelationHandler) UpdateHandler(w http.ResponseWriter, r *http.Request) 
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// DeleteOneByIdHandler godoc
+// @Summary Delete a relation
+// @Tags relations
+// @Param id path int true "Relation ID" minimum(1)
+// @Success 204 "No Content"
+// @Failure 400 "Invalid ID"
+// @Failure 404 "Relation not found"
+// @Failure 500 "Internal server error"
+// @Router /relation/{id} [delete]
 func (h *RelationHandler) DeleteOneByIdHandler(w http.ResponseWriter, r *http.Request) {
 	id, ok := requestID(w, r)
 	if !ok {

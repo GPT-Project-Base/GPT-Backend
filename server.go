@@ -5,10 +5,12 @@ import (
 	"time"
 
 	"github.com/gpt-backend/database"
+	_ "github.com/gpt-backend/docs"
 	"github.com/gpt-backend/handlers"
 	"github.com/gpt-backend/repositories"
 	"github.com/gpt-backend/routes"
 	"github.com/gpt-backend/services"
+	httpSwagger "github.com/swaggo/http-swagger"
 )
 
 func NewMux(dbfile *string) *http.ServeMux {
@@ -43,16 +45,23 @@ func NewMux(dbfile *string) *http.ServeMux {
 }
 
 func NewServer(dbfile *string) *http.Server {
-	mux := NewMux(dbfile)
+	return newServer(":8080", NewMux(dbfile))
+}
 
-	srv := &http.Server{
-		Addr:              ":8080",
-		Handler:           mux,
+func NewSwaggerServer() *http.Server {
+	mux := http.NewServeMux()
+	mux.Handle("/swagger/", httpSwagger.Handler(httpSwagger.URL("doc.json")))
+
+	return newServer(":8086", mux)
+}
+
+func newServer(address string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              address,
+		Handler:           handler,
 		ReadHeaderTimeout: 200 * time.Millisecond,
 		ReadTimeout:       1 * time.Second,
 		WriteTimeout:      1 * time.Second,
 		IdleTimeout:       30 * time.Second,
 	}
-
-	return srv
 }

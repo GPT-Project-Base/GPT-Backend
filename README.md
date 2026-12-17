@@ -16,12 +16,10 @@ docker compose version
 ### Build and start the application
 
 #### Go
-Run these two commands:
+Run this command:
 
 ```sh
-go build
-
-./main
+go run .
 ```
 
 #### Docker Compose
@@ -31,7 +29,7 @@ From the repository root, build the image and start the backend:
 docker compose up --build
 ```
 
-The API is available at `http://localhost:8080`. The Compose service is named `backend`.
+The API is available at `http://localhost:8080`, and Swagger UI is available at `http://localhost:8086/swagger/index.html`. The Compose service is named `backend`.
 
 To run it in the background instead:
 
@@ -70,6 +68,22 @@ curl -i -X POST http://localhost:8080/agent \
   -d '{"name":"Example","startPos":0,"willingness":1,"susceptibility":2,"opinions":[3],"confidence":[4]}'
 
 curl -i http://localhost:8080/agent/1
+```
+
+### API documentation
+
+Swagger UI provides interactive documentation for every endpoint at:
+
+```text
+http://localhost:8086/swagger/index.html
+```
+
+The generated OpenAPI 2.0 JSON document is available at `http://localhost:8086/swagger/doc.json`.
+
+After changing handler annotations or DTO schemas, regenerate the files under `docs/` with:
+
+```sh
+make docs
 ```
 
 ### Stop the application

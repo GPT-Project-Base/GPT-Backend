@@ -6,6 +6,7 @@ services:
     image: gpt-backend:latest
     ports:
       - "8080:8080"
+      - "8086:8086"
     volumes:
       - gpt-backend-data:/data
     restart: unless-stopped

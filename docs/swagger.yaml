@@ -1,0 +1,540 @@
+basePath: /
+definitions:
+  dto.AgentCreate:
+    properties:
+      confidence:
+        items:
+          type: integer
+        type: array
+      name:
+        type: string
+      opinions:
+        items:
+          type: integer
+        type: array
+      startPos:
+        type: integer
+      susceptibility:
+        type: integer
+      willingness:
+        type: integer
+    type: object
+  dto.AgentResponse:
+    properties:
+      confidence:
+        items:
+          type: integer
+        type: array
+      id:
+        type: integer
+      name:
+        type: string
+      opinions:
+        items:
+          type: integer
+        type: array
+      startPos:
+        type: integer
+      susceptibility:
+        type: integer
+      willingness:
+        type: integer
+    type: object
+  dto.AgentUpdate:
+    properties:
+      confidence:
+        items:
+          type: integer
+        type: array
+      name:
+        type: string
+      opinions:
+        items:
+          type: integer
+        type: array
+      startPos:
+        type: integer
+      susceptibility:
+        type: integer
+      willingness:
+        type: integer
+    type: object
+  dto.FrameCreate:
+    properties:
+      agent:
+        type: integer
+      frame:
+        type: integer
+      interaction:
+        type: integer
+      space:
+        type: integer
+    type: object
+  dto.FrameResponse:
+    properties:
+      agent:
+        type: integer
+      frame:
+        type: integer
+      id:
+        type: integer
+      interaction:
+        type: integer
+      space:
+        type: integer
+    type: object
+  dto.FrameUpdate:
+    properties:
+      agent:
+        type: integer
+      frame:
+        type: integer
+      interaction:
+        type: integer
+      space:
+        type: integer
+    type: object
+  dto.RelationCreate:
+    properties:
+      familiarity:
+        type: integer
+      judgment:
+        type: integer
+      observee:
+        type: integer
+      observer:
+        type: integer
+    type: object
+  dto.RelationResponse:
+    properties:
+      familiarity:
+        type: integer
+      id:
+        type: integer
+      judgment:
+        type: integer
+      observee:
+        type: integer
+      observer:
+        type: integer
+    type: object
+  dto.RelationUpdate:
+    properties:
+      familiarity:
+        type: integer
+      judgment:
+        type: integer
+      observee:
+        type: integer
+      observer:
+        type: integer
+    type: object
+  dto.SpaceCreate:
+    properties:
+      links:
+        items:
+          type: integer
+        type: array
+    type: object
+  dto.SpaceResponse:
+    properties:
+      id:
+        type: integer
+      links:
+        items:
+          type: integer
+        type: array
+    type: object
+  dto.SpaceUpdate:
+    properties:
+      links:
+        items:
+          type: integer
+        type: array
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: HTTP API for agents, frames, relations, and spaces.
+  title: GPT Backend API
+  version: "1.0"
+paths:
+  /agent:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Agent to create
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AgentCreate'
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Malformed JSON
+        "500":
+          description: Internal server error
+      summary: Create an agent
+      tags:
+      - agents
+  /agent/{id}:
+    delete:
+      parameters:
+      - description: Agent ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID
+        "404":
+          description: Agent not found
+        "500":
+          description: Internal server error
+      summary: Delete an agent
+      tags:
+      - agents
+    get:
+      parameters:
+      - description: Agent ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.AgentResponse'
+        "400":
+          description: Invalid ID
+        "404":
+          description: Agent not found
+        "500":
+          description: Internal server error
+      summary: Get an agent by ID
+      tags:
+      - agents
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Agent ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.AgentUpdate'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID or malformed JSON
+        "404":
+          description: Agent not found
+        "500":
+          description: Internal server error
+      summary: Partially update an agent
+      tags:
+      - agents
+  /frame:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Frame to create
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FrameCreate'
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Malformed JSON
+        "500":
+          description: Internal server error
+      summary: Create a frame
+      tags:
+      - frames
+  /frame/{id}:
+    delete:
+      parameters:
+      - description: Frame ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID
+        "404":
+          description: Frame not found
+        "500":
+          description: Internal server error
+      summary: Delete a frame
+      tags:
+      - frames
+    get:
+      parameters:
+      - description: Frame ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.FrameResponse'
+        "400":
+          description: Invalid ID
+        "404":
+          description: Frame not found
+        "500":
+          description: Internal server error
+      summary: Get a frame by ID
+      tags:
+      - frames
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Frame ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.FrameUpdate'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID or malformed JSON
+        "404":
+          description: Frame not found
+        "500":
+          description: Internal server error
+      summary: Partially update a frame
+      tags:
+      - frames
+  /relation:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Relation to create
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RelationCreate'
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Malformed JSON
+        "500":
+          description: Internal server error
+      summary: Create a relation
+      tags:
+      - relations
+  /relation/{id}:
+    delete:
+      parameters:
+      - description: Relation ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID
+        "404":
+          description: Relation not found
+        "500":
+          description: Internal server error
+      summary: Delete a relation
+      tags:
+      - relations
+    get:
+      parameters:
+      - description: Relation ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.RelationResponse'
+        "400":
+          description: Invalid ID
+        "404":
+          description: Relation not found
+        "500":
+          description: Internal server error
+      summary: Get a relation by ID
+      tags:
+      - relations
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Relation ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RelationUpdate'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID or malformed JSON
+        "404":
+          description: Relation not found
+        "500":
+          description: Internal server error
+      summary: Partially update a relation
+      tags:
+      - relations
+  /space:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Space to create
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SpaceCreate'
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Malformed JSON
+        "500":
+          description: Internal server error
+      summary: Create a space
+      tags:
+      - spaces
+  /space/{id}:
+    delete:
+      parameters:
+      - description: Space ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID
+        "404":
+          description: Space not found
+        "500":
+          description: Internal server error
+      summary: Delete a space
+      tags:
+      - spaces
+    get:
+      parameters:
+      - description: Space ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.SpaceResponse'
+        "400":
+          description: Invalid ID
+        "404":
+          description: Space not found
+        "500":
+          description: Internal server error
+      summary: Get a space by ID
+      tags:
+      - spaces
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Space ID
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.SpaceUpdate'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Invalid ID or malformed JSON
+        "404":
+          description: Space not found
+        "500":
+          description: Internal server error
+      summary: Partially update a space
+      tags:
+      - spaces
+schemes:
+- http
+swagger: "2.0"

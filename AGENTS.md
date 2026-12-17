@@ -2,9 +2,9 @@
 
 ## Project overview
 
-GPT-Backend is an early-stage Go HTTP backend for agents, spaces, frames, and relations. The module path is `github.com/gpt-backend`. It uses the standard library's `net/http` package, GORM, and SQLite through `github.com/glebarez/sqlite`.
+GPT-Backend is an early-stage Go HTTP backend for agents, spaces, frames, and relations. The module path is `github.com/gpt-backend`. It uses the standard library's `net/http` package, GORM, SQLite through `github.com/glebarez/sqlite`, and Swaggo for OpenAPI documentation and Swagger UI.
 
-The application starts in `main.go`, listens on `:8080`, and writes to `main.db` by default. `NewServer` and `NewMux` in `server.go` construct the HTTP server and its dependencies. Passing a nil database filename to `database.NewDatabase` selects a shared in-memory SQLite database.
+The application starts in `main.go`, serves the API on `:8080`, serves Swagger UI on `:8086`, and writes to `main.db` by default. `NewServer`, `NewSwaggerServer`, and `NewMux` in `server.go` construct the HTTP servers and their dependencies. Swagger UI is available at `/swagger/index.html`, with the OpenAPI document at `/swagger/doc.json`. Passing a nil database filename to `database.NewDatabase` selects a shared in-memory SQLite database.
 
 The code is still scaffolding. Repositories and services provide basic CRUD operations for all four models, with CRUD tests beside them. All four model handlers implement create, partial update, get-by-ID, and delete-by-ID behavior. Create returns 201 without a body, update and delete return 204 without a body, and get returns 200 with a response DTO as JSON. All four models are wired into `NewMux`, and `RegisterAgentMux`, `RegisterFrameMux`, `RegisterRelationMux`, and `RegisterSpaceMux` expose their CRUD routes on the shared HTTP mux. `database.NewDatabase` runs GORM `AutoMigrate` for all four models after opening SQLite. Treat stubs as incomplete rather than evidence of working behavior, and complete the layers needed by each task.
 
@@ -37,8 +37,10 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 ## Project structure
 
 - `README.md`: Local Docker Compose setup, lifecycle commands, endpoint overview, and data-reset instructions.
-- `main.go`: process entry point and default SQLite filename.
-- `server.go`: HTTP server construction, dependency wiring, routes, and timeouts.
+- `main.go`: process entry point, API and Swagger server startup, and default SQLite filename.
+- `server.go`: API and Swagger HTTP server construction, dependency wiring, routes, and timeouts.
+- `server_test.go`: Swagger UI and OpenAPI document tests, including coverage of every API route and DTO schema.
+- `docs/`: Swaggo-generated OpenAPI JSON, YAML, and Go registration code; regenerate rather than editing manually.
 - `database/`: GORM/SQLite connection setup.
 - `models/`: GORM persistence models for agents, spaces, frames, and relations.
 - `dto/`: request and response types plus conversions to and from models.
@@ -49,7 +51,7 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 - `Dockerfile`: multi-stage static build and unprivileged Alpine runtime.
 - `compose.yaml`: container configuration with a persistent `/data` volume.
 - `.github/workflows/fulltest.yml`: Push-triggered full validation workflow covering formatting, builds, tests, static analysis, and Docker E2E tests.
-- `e2e/container_test.go`: Docker-backed end-to-end tests behind the `e2e` build tag; `TestMain` builds and starts an isolated container before running HTTP CRUD tests.
+- `e2e/container_test.go`: Docker-backed end-to-end tests behind the `e2e` build tag; `TestMain` builds and starts an isolated container before running HTTP CRUD and Swagger document tests.
 
 When adding an entity operation, implement the appropriate DTO, repository, service, handler, and route responsibilities, then wire its dependencies explicitly in `server.go`. Do not introduce package-level mutable dependencies.
 
@@ -83,6 +85,7 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 - Translate service and repository failures into suitable HTTP responses without exposing internal errors or secrets.
 - Keep path parsing, transport validation, and response formatting in handlers. Keep persistence out of handlers.
 - Register routes centrally through the `routes` package and the server dependency-wiring path. Each `Register<Model>Mux` function registers `GET /<model>/{id}`, `POST /<model>`, `PATCH /<model>/{id}`, and `DELETE /<model>/{id}` using singular model path segments (`agent`, `frame`, `relation`, and `space`).
+- Keep Swaggo annotations on every model handler synchronized with its route, DTOs, and status codes. Run `make docs` after changing API annotations or DTO schemas, and commit the regenerated `docs/` files.
 
 ## Services and repositories
 
@@ -101,7 +104,7 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 - Test HTTP behavior with `net/http/httptest`, including methods, paths, status codes, content types, and response bodies.
 - Use isolated or shared in-memory SQLite databases for tests, initialize the required schema, and never depend on a developer's `main.db`.
 - Avoid global servers or databases that leak state between tests.
-- Keep Docker-dependent end-to-end tests in `e2e/` behind the `e2e` build tag. The suite must build its own image, use an isolated uniquely named container and a dynamic host port, wait for HTTP readiness, and clean up Docker resources.
+- Keep Docker-dependent end-to-end tests in `e2e/` behind the `e2e` build tag. The suite must build its own image, use an isolated uniquely named container and dynamic host ports, wait for API and Swagger HTTP readiness, and clean up Docker resources.
 
 ## Commands
 
@@ -112,11 +115,12 @@ go build ./...       # Build all packages
 go test -v ./...     # Run all tests
 go test -v ./... -run TestName
 go vet ./...         # Optional static analysis
-go run .             # Start the server on :8080 with main.db
+go run .             # Start the API on :8080 and Swagger UI on :8086 with main.db
+make docs            # Regenerate the OpenAPI document and Swagger registration code
 go test -v -tags=e2e ./e2e  # Build and run Docker-backed end-to-end tests
 ```
 
-The `Makefile` provides `setup`, `build`, `test`, and `run` targets, but some targets operate only on the root package or `main.go`. Prefer the `./...` commands above for full validation and `go run .` so all root-package files are included.
+The `Makefile` provides `setup`, `docs`, `build`, `test`, and `run` targets, but some targets operate only on the root package or `main.go`. Prefer the `./...` commands above for full validation and `go run .` so all root-package files are included.
 
 The `fulltest.yml` workflow runs on every push. It requires a clean repository-wide `gofmt -l .` check, then runs the build, standard tests, standard and E2E-tagged `go vet` checks, and the Docker E2E suite. Docker must be available when reproducing the complete workflow locally.
 
@@ -126,12 +130,12 @@ See `README.md` for the full local Compose workflow, including logs, detached mo
 
 ```sh
 docker build -t gpt-backend .
-docker run --rm -p 8080:8080 -v gpt-backend-data:/data gpt-backend
+docker run --rm -p 8080:8080 -p 8086:8086 -v gpt-backend-data:/data gpt-backend
 # Or:
 docker compose up --build
 ```
 
-The image builds a static Linux binary and runs as an unprivileged user on Alpine. The container listens on port 8080 and writes `main.db` under `/data`; mount a volume there to preserve data. Keep `.dockerignore` current so secrets, local databases, VCS metadata, and build artifacts stay out of the build context.
+The image builds a static Linux binary and runs as an unprivileged user on Alpine. The container serves the API on port 8080 and Swagger UI on port 8086, and writes `main.db` under `/data`; mount a volume there to preserve data. Keep `.dockerignore` current so secrets, local databases, VCS metadata, and build artifacts stay out of the build context.
 
 ## Commits
 
