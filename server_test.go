@@ -29,7 +29,7 @@ func TestAPIServerCORS(t *testing.T) {
 	t.Run("preflight request", func(t *testing.T) {
 		request := httptest.NewRequest(http.MethodOptions, "/agent", nil)
 		request.Header.Set("Origin", "http://localhost:8086")
-		request.Header.Set("Access-Control-Request-Method", http.MethodPost)
+		request.Header.Set("Access-Control-Request-Method", http.MethodPatch)
 		request.Header.Set("Access-Control-Request-Headers", "Content-Type")
 		response := httptest.NewRecorder()
 		server.Handler.ServeHTTP(response, request)
@@ -43,8 +43,8 @@ func TestAPIServerCORS(t *testing.T) {
 		if got := response.Header().Get("Access-Control-Allow-Origin"); got != "*" {
 			t.Fatalf("Access-Control-Allow-Origin = %q, want *", got)
 		}
-		if got := response.Header().Get("Access-Control-Allow-Methods"); !strings.Contains(got, http.MethodPost) {
-			t.Fatalf("Access-Control-Allow-Methods = %q, want POST", got)
+		if got := response.Header().Get("Access-Control-Allow-Methods"); !strings.Contains(got, http.MethodPost) || !strings.Contains(got, http.MethodPatch) {
+			t.Fatalf("Access-Control-Allow-Methods = %q, want POST and PATCH", got)
 		}
 		if got := response.Header().Get("Access-Control-Allow-Headers"); !strings.Contains(got, "Content-Type") {
 			t.Fatalf("Access-Control-Allow-Headers = %q, want Content-Type", got)
@@ -73,11 +73,11 @@ func TestStartupEvents(t *testing.T) {
 	}
 
 	restarted := NewServer(&filename)
-	createRequest := httptest.NewRequest(http.MethodPost, "/event", strings.NewReader(`{"layer":"extra","status":"ready"}`))
+	createRequest := httptest.NewRequest(http.MethodPatch, "/event", strings.NewReader(`{"layer":"extra","status":"ready"}`))
 	createResponse := httptest.NewRecorder()
 	restarted.Handler.ServeHTTP(createResponse, createRequest)
 	if createResponse.Code != http.StatusCreated {
-		t.Fatalf("POST /event status = %d, want %d; body = %q", createResponse.Code, http.StatusCreated, createResponse.Body.String())
+		t.Fatalf("PATCH /event status = %d, want %d; body = %q", createResponse.Code, http.StatusCreated, createResponse.Body.String())
 	}
 
 	getRequest := httptest.NewRequest(http.MethodGet, "/event/extra", nil)
@@ -142,7 +142,7 @@ func TestSwaggerServer(t *testing.T) {
 			"/opinion":           {http.MethodGet, http.MethodPost},
 			"/opinion/state":     {http.MethodGet, http.MethodPost},
 			"/relation":          {http.MethodGet, http.MethodPost},
-			"/event":             {http.MethodPost},
+			"/event":             {http.MethodPatch},
 			"/event/{layername}": {http.MethodGet},
 		}
 		if len(document.Paths) != len(expectedPaths) {

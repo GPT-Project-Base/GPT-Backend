@@ -72,7 +72,7 @@ const docTemplate = `{
             }
         },
         "/event": {
-            "post": {
+            "patch": {
                 "consumes": [
                     "application/json"
                 ],

@@ -114,7 +114,8 @@ func TestRoutes(t *testing.T) {
 	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, "/project/state", ""), `{"relation_states":[{"id":1,"observer_id":3,"observee_id":4,"frame":1,"familiarity":0,"judgement":0}],"opinion_states":[{"id":1,"agent_id":3,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1},{"id":2,"agent_id":3,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"location_states":[{"id":1,"agent_id":3,"location_id":2,"frame":1}]}`)
 
 	// Event routes.
-	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/event", `{"layer":"layer","status":"ready"}`), http.StatusCreated)
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/event", `{"layer":"layer","status":"ready"}`), http.StatusMethodNotAllowed)
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodPatch, "/event", `{"layer":"layer","status":"ready"}`), http.StatusCreated)
 	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, "/event/layer", ""), `{"id":1,"layer":"layer","status":"ready"}`)
 
 	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/agent", `[{"agent_id":5,"name":"extra"}]`), http.StatusCreated)

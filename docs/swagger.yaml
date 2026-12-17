@@ -278,7 +278,7 @@ paths:
       tags:
       - agents
   /event:
-    post:
+    patch:
       consumes:
       - application/json
       parameters:

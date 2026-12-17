@@ -170,7 +170,7 @@ func TestContainerFlow(t *testing.T) {
 	body = request(t, http.MethodGet, "/project/state", "", http.StatusOK)
 	assertJSONBody(t, body, `{"relation_states":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}],"opinion_states":[{"id":1,"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1},{"id":2,"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":2}],"location_states":[{"id":1,"agent_id":4,"location_id":2,"frame":2}]}`)
 
-	body = request(t, http.MethodPost, "/event", `{"layer":"layer","status":"ready"}`, http.StatusCreated)
+	body = request(t, http.MethodPatch, "/event", `{"layer":"layer","status":"ready"}`, http.StatusCreated)
 	assertEmptyBody(t, body)
 	body = request(t, http.MethodGet, "/event/layer", "", http.StatusOK)
 	assertJSONBody(t, body, `{"id":3,"layer":"layer","status":"ready"}`)
