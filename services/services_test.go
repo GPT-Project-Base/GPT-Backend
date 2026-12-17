@@ -149,6 +149,36 @@ func TestFrameServiceCRUD(t *testing.T) {
 	})
 }
 
+func TestOpinionServiceCRUD(t *testing.T) {
+	db := newServiceTestDB(t, &models.Opinion{})
+	repo := repositories.NewOpinionRepo(db)
+	service := NewOpinionService(*repo)
+
+	runServiceCRUDSuite(t, serviceCRUDSuite[models.Opinion]{
+		model:  &models.Opinion{Topic: "before"},
+		id:     func(opinion *models.Opinion) uint { return opinion.ID },
+		create: service.CreateOne,
+		update: service.UpdateOne,
+		delete: service.DeleteOneById,
+		get:    service.GetOneById,
+		mutate: func(opinion *models.Opinion) {
+			opinion.Topic = ""
+		},
+		assertCreated: func(t *testing.T, opinion *models.Opinion) {
+			t.Helper()
+			if opinion.Topic != "before" {
+				t.Fatalf("created opinion = %+v", opinion)
+			}
+		},
+		assertUpdated: func(t *testing.T, opinion *models.Opinion) {
+			t.Helper()
+			if opinion.Topic != "" {
+				t.Fatalf("updated opinion = %+v", opinion)
+			}
+		},
+	})
+}
+
 func TestRelationServiceCRUD(t *testing.T) {
 	db := newServiceTestDB(t, &models.Relation{})
 	repo := repositories.NewRelationRepo(db)

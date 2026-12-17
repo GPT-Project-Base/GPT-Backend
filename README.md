@@ -1,6 +1,6 @@
 # GPT-Backend
 
-GPT-Backend is a Go HTTP API for agents, frames, relations, and spaces. It uses GORM with SQLite and listens on port `8080`.
+GPT-Backend is a Go HTTP API for agents, frames, opinions, relations, and spaces. It uses GORM with SQLite and listens on port `8080`.
 
 ## Run locally with Docker Compose
 
@@ -51,7 +51,7 @@ docker compose logs --follow backend
 
 ### Available endpoints
 
-Each model supports the following routes, where `<model>` is `agent`, `frame`, `relation`, or `space`:
+Each model supports the following routes, where `<model>` is `agent`, `frame`, `opinion`, `relation`, or `space`:
 
 ```text
 GET    /<model>/{id}
