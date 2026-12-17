@@ -212,6 +212,29 @@ func TestContainerSwagger(t *testing.T) {
 	}
 }
 
+func TestContainerCORS(t *testing.T) {
+	httpRequest, err := http.NewRequest(http.MethodOptions, baseURL+"/agent", nil)
+	if err != nil {
+		t.Fatalf("create preflight request: %v", err)
+	}
+	httpRequest.Header.Set("Origin", "http://localhost:8086")
+	httpRequest.Header.Set("Access-Control-Request-Method", http.MethodPost)
+	httpRequest.Header.Set("Access-Control-Request-Headers", "Content-Type")
+
+	response, err := httpClient.Do(httpRequest)
+	if err != nil {
+		t.Fatalf("perform preflight request: %v", err)
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusNoContent {
+		t.Fatalf("preflight status = %d, want %d", response.StatusCode, http.StatusNoContent)
+	}
+	if got := response.Header.Get("Access-Control-Allow-Origin"); got != "*" {
+		t.Fatalf("Access-Control-Allow-Origin = %q, want *", got)
+	}
+}
+
 func request(t *testing.T, method, path, body string, expectedStatus int) []byte {
 	t.Helper()
 
