@@ -15,6 +15,16 @@ docker compose version
 
 ### Build and start the application
 
+#### Go
+Run these two commands:
+
+```sh
+go build
+
+./main
+```
+
+#### Docker Compose
 From the repository root, build the image and start the backend:
 
 ```sh
