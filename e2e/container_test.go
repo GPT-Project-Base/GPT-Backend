@@ -75,7 +75,7 @@ func runContainerTests(m *testing.M) int {
 	}
 	swaggerBaseURL = "http://" + strings.TrimSpace(swaggerAddress)
 
-	if err := waitForServer(baseURL, "/agent/0", http.StatusBadRequest, 30*time.Second); err != nil {
+	if err := waitForServer(baseURL, "/agent", http.StatusOK, 30*time.Second); err != nil {
 		fmt.Fprintf(os.Stderr, "container did not become ready: %v\n", err)
 		printContainerLogs(root, container)
 		return 1
@@ -149,76 +149,38 @@ func waitForServer(url, path string, expectedStatus int, timeout time.Duration) 
 	return fmt.Errorf("timeout after %s: %w", timeout, lastErr)
 }
 
-type containerCRUDCase struct {
-	name        string
-	path        string
-	createBody  string
-	updateBody  string
-	createdJSON string
-	updatedJSON string
-}
+func TestContainerFlow(t *testing.T) {
+	body := request(t, http.MethodGet, "/agent", "", http.StatusOK)
+	assertJSONBody(t, body, `[]`)
 
-func TestContainerCRUD(t *testing.T) {
-	tests := []containerCRUDCase{
-		{
-			name:        "agent",
-			path:        "/agent",
-			createBody:  `{"name":"before","startPos":7,"willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
-			updateBody:  `{"name":"after","startPos":0,"willingness":0,"opinions":[7],"confidence":[]}`,
-			createdJSON: `{"id":1,"name":"before","startPos":7,"willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
-			updatedJSON: `{"id":1,"name":"after","startPos":0,"willingness":0,"susceptibility":2,"opinions":[7],"confidence":[]}`,
-		},
-		{
-			name:        "frame",
-			path:        "/frame",
-			createBody:  `{"agent":1,"space":2,"interaction":3,"frame":4}`,
-			updateBody:  `{"agent":5,"interaction":0}`,
-			createdJSON: `{"id":1,"agent":1,"space":2,"interaction":3,"frame":4}`,
-			updatedJSON: `{"id":1,"agent":5,"space":2,"interaction":0,"frame":4}`,
-		},
-		{
-			name:        "relation",
-			path:        "/relation",
-			createBody:  `{"observer":1,"observee":2,"familiarity":3,"judgment":4}`,
-			updateBody:  `{"observer":5,"familiarity":0}`,
-			createdJSON: `{"id":1,"observer":1,"observee":2,"familiarity":3,"judgment":4}`,
-			updatedJSON: `{"id":1,"observer":5,"observee":2,"familiarity":0,"judgment":4}`,
-		},
-		{
-			name:        "space",
-			path:        "/space",
-			createBody:  `{"links":[1,2]}`,
-			updateBody:  `{"links":[]}`,
-			createdJSON: `{"id":1,"links":[1,2]}`,
-			updatedJSON: `{"id":1,"links":[]}`,
-		},
-	}
+	projectBody := `{"name":"project","seed":7,"max_frames":8,"opinions":[{"id":1,"topic":"topic"}],"locations":[{"id":2,"links":[3]}],"agents":[{"id":4,"name":"observer"},{"id":5,"name":"observee"}],"relations":[{"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`
+	body = request(t, http.MethodPost, "/project", projectBody, http.StatusCreated)
+	assertEmptyBody(t, body)
+	body = request(t, http.MethodGet, "/project", "", http.StatusOK)
+	assertJSONBody(t, body, `{"name":"project","seed":7,"max_frames":8,"opinions":[{"id":1,"topic":"topic"}],"locations":[{"id":2,"links":[3]}],"agents":[{"id":4,"name":"observer","susceptibility":0,"willingness":0},{"id":5,"name":"observee","susceptibility":0,"willingness":0}],"relations":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`)
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			body := request(t, http.MethodPost, test.path, test.createBody, http.StatusCreated)
-			assertEmptyBody(t, body)
+	stateBody := `{"relation_states":[],"opinion_states":[{"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":2}],"location_states":[{"agent_id":4,"location_id":2,"frame":2}]}`
+	body = request(t, http.MethodPost, "/project/state", stateBody, http.StatusCreated)
+	assertEmptyBody(t, body)
+	body = request(t, http.MethodGet, "/project/state", "", http.StatusOK)
+	assertJSONBody(t, body, `{"relation_states":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}],"opinion_states":[{"id":1,"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":2}],"location_states":[{"id":1,"agent_id":4,"location_id":2,"frame":2}]}`)
 
-			body = request(t, http.MethodGet, test.path+"/1", "", http.StatusOK)
-			assertJSONBody(t, body, test.createdJSON)
+	body = request(t, http.MethodPost, "/event", `{"layer":"layer","status":"ready"}`, http.StatusCreated)
+	assertEmptyBody(t, body)
+	body = request(t, http.MethodGet, "/event/layer", "", http.StatusOK)
+	assertJSONBody(t, body, `{"id":1,"layer":"layer","status":"ready"}`)
 
-			body = request(t, http.MethodPatch, test.path+"/1", test.updateBody, http.StatusNoContent)
-			assertEmptyBody(t, body)
-
-			body = request(t, http.MethodGet, test.path+"/1", "", http.StatusOK)
-			assertJSONBody(t, body, test.updatedJSON)
-
-			body = request(t, http.MethodDelete, test.path+"/1", "", http.StatusNoContent)
-			assertEmptyBody(t, body)
-			request(t, http.MethodGet, test.path+"/1", "", http.StatusNotFound)
-		})
-	}
+	body = request(t, http.MethodPost, "/agent", `[{"id":6,"name":"extra","susceptibility":0.1,"willingness":0.2}]`, http.StatusCreated)
+	assertEmptyBody(t, body)
+	body = request(t, http.MethodGet, "/agent", "", http.StatusOK)
+	assertJSONBody(t, body, `[{"id":4,"name":"observer","susceptibility":0,"willingness":0},{"id":5,"name":"observee","susceptibility":0,"willingness":0},{"id":6,"name":"extra","susceptibility":0.1,"willingness":0.2}]`)
 }
 
 func TestContainerValidation(t *testing.T) {
 	request(t, http.MethodPost, "/agent", "{", http.StatusBadRequest)
-	request(t, http.MethodGet, "/agent/not-a-number", "", http.StatusBadRequest)
-	request(t, http.MethodGet, "/agent/999999", "", http.StatusNotFound)
+	request(t, http.MethodPost, "/agent", `[{"id":4,"name":"duplicate"}]`, http.StatusBadRequest)
+	request(t, http.MethodGet, "/event/missing", "", http.StatusNotFound)
+	request(t, http.MethodPut, "/agent", "", http.StatusMethodNotAllowed)
 }
 
 func TestContainerSwagger(t *testing.T) {
@@ -245,8 +207,8 @@ func TestContainerSwagger(t *testing.T) {
 	if err := json.Unmarshal(body, &document); err != nil {
 		t.Fatalf("decode Swagger document: %v", err)
 	}
-	if len(document.Paths) != 8 {
-		t.Fatalf("documented path count = %d, want 8", len(document.Paths))
+	if len(document.Paths) != 10 {
+		t.Fatalf("documented path count = %d, want 10", len(document.Paths))
 	}
 }
 

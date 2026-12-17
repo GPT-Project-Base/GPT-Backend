@@ -1,0 +1,116 @@
+package dto
+
+import "github.com/gpt-backend/models"
+
+type ProjectInitGetDTO struct {
+	Name      string                `json:"name"`
+	Seed      int64                 `json:"seed"`
+	MaxFrames uint                  `json:"max_frames"`
+	Opinions  []OpinionGetDTO       `json:"opinions"`
+	Locations []LocationGetDTO      `json:"locations"`
+	Agents    []AgentGetDTO         `json:"agents"`
+	Relations []RelationStateGetDTO `json:"relations"`
+}
+
+type ProjectInitPostDTO struct {
+	Name      string                 `json:"name"`
+	Seed      int64                  `json:"seed"`
+	MaxFrames uint                   `json:"max_frames"`
+	Opinions  []OpinionPostDTO       `json:"opinions"`
+	Locations []LocationPostDTO      `json:"locations"`
+	Agents    []AgentPostDTO         `json:"agents"`
+	Relations []RelationStatePostDTO `json:"relations"`
+}
+
+type ProjectStateGetDTO struct {
+	RelationStates []RelationStateGetDTO `json:"relation_states"`
+	OpinionStates  []OpinionStateGetDTO  `json:"opinion_states"`
+	LocationStates []LocationStateGetDTO `json:"location_states"`
+}
+
+type ProjectStatePostDTO struct {
+	RelationStates []RelationStatePostDTO `json:"relation_states"`
+	OpinionStates  []OpinionStatePostDTO  `json:"opinion_states"`
+	LocationStates []LocationStatePostDTO `json:"location_states"`
+}
+
+func NewProjectInitGetDTO(
+	project *models.Project,
+	opinions []models.Opinion,
+	locations []models.Location,
+	agents []models.Agent,
+	relations []models.RelationState,
+) *ProjectInitGetDTO {
+	return &ProjectInitGetDTO{
+		Name:      project.Name,
+		Seed:      project.Seed,
+		MaxFrames: project.MaxFrames,
+		Opinions:  NewOpinionGetDTOs(opinions),
+		Locations: NewLocationGetDTOs(locations),
+		Agents:    NewAgentGetDTOs(agents),
+		Relations: NewRelationStateGetDTOs(relations),
+	}
+}
+
+func (d ProjectInitPostDTO) ToModels() (
+	*models.Project,
+	[]*models.Opinion,
+	[]*models.Location,
+	[]*models.Agent,
+	[]*models.RelationState,
+) {
+	project := &models.Project{
+		Name:      d.Name,
+		Seed:      d.Seed,
+		MaxFrames: d.MaxFrames,
+	}
+	opinions := make([]*models.Opinion, 0, len(d.Opinions))
+	for _, item := range d.Opinions {
+		opinions = append(opinions, item.ToModel())
+	}
+	locations := make([]*models.Location, 0, len(d.Locations))
+	for _, item := range d.Locations {
+		locations = append(locations, item.ToModel())
+	}
+	agents := make([]*models.Agent, 0, len(d.Agents))
+	for _, item := range d.Agents {
+		agents = append(agents, item.ToModel())
+	}
+	relations := make([]*models.RelationState, 0, len(d.Relations))
+	for _, item := range d.Relations {
+		relations = append(relations, item.ToModel())
+	}
+	return project, opinions, locations, agents, relations
+}
+
+func NewProjectStateGetDTO(
+	relations []models.RelationState,
+	opinionStates []models.OpinionState,
+	locationStates []models.LocationState,
+) *ProjectStateGetDTO {
+	return &ProjectStateGetDTO{
+		RelationStates: NewRelationStateGetDTOs(relations),
+		OpinionStates:  NewOpinionStateGetDTOs(opinionStates),
+		LocationStates: NewLocationStateGetDTOs(locationStates),
+	}
+}
+
+func (d ProjectStatePostDTO) ToModels() (
+	[]*models.RelationState,
+	[]*models.OpinionState,
+	[]*models.LocationState,
+) {
+	relations := make([]*models.RelationState, 0, len(d.RelationStates))
+	for _, item := range d.RelationStates {
+		relations = append(relations, item.ToModel())
+	}
+	opinionStates := make([]*models.OpinionState, 0, len(d.OpinionStates))
+	for _, item := range d.OpinionStates {
+		opinionStates = append(opinionStates, item.ToModel())
+	}
+	locationStates := make([]*models.LocationState, 0, len(d.LocationStates))
+	for _, item := range d.LocationStates {
+		locationStates = append(locationStates, item.ToModel())
+	}
+	return relations, opinionStates, locationStates
+}

@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"reflect"
@@ -10,200 +11,213 @@ import (
 	"github.com/glebarez/sqlite"
 	"github.com/gpt-backend/models"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
-func newTestDB(t *testing.T, entities ...any) *gorm.DB {
+func newTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 
 	dsn := fmt.Sprintf("file:%s?mode=memory&cache=shared", strings.ReplaceAll(t.Name(), "/", "_"))
-	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
-	if err := db.AutoMigrate(entities...); err != nil {
+	if err := db.AutoMigrate(
+		&models.Project{},
+		&models.Agent{},
+		&models.Location{},
+		&models.Opinion{},
+		&models.LocationState{},
+		&models.OpinionState{},
+		&models.RelationState{},
+		&models.Event{},
+	); err != nil {
 		t.Fatalf("migrate test database: %v", err)
 	}
-
 	return db
 }
 
-func TestAgentRepoCRUD(t *testing.T) {
-	db := newTestDB(t, &models.Agent{})
-	repo := NewAgentRepo(db)
-	agent := &models.Agent{
-		Name:           "before",
-		StartPos:       7,
-		Willingness:    1,
-		Susceptibility: 2,
-		Opinions:       []uint{3, 4},
-		Confidence:     []uint{5, 6},
-	}
+func TestSimpleRepositoriesInsertAndList(t *testing.T) {
+	ctx := context.Background()
+	db := newTestDB(t)
 
-	if err := repo.InsertOne(agent); err != nil {
-		t.Fatalf("insert agent: %v", err)
+	agentRepo := NewAgentRepo(db)
+	agents := []*models.Agent{
+		{Model: gorm.Model{ID: 10}, Name: "one", Susceptibility: 0.2, Willingness: 0.3},
+		{Model: gorm.Model{ID: 20}, Name: "two", Susceptibility: 0.4, Willingness: 0.5},
 	}
-	if agent.ID == 0 {
-		t.Fatal("insert agent: ID was not populated")
+	if err := agentRepo.InsertMany(ctx, agents); err != nil {
+		t.Fatalf("insert agents: %v", err)
 	}
-
-	got, err := repo.GetOneById(agent.ID)
+	gotAgents, err := agentRepo.GetAll(ctx)
 	if err != nil {
-		t.Fatalf("get agent: %v", err)
+		t.Fatalf("get agents: %v", err)
 	}
-	if got.Name != agent.Name || got.StartPos != agent.StartPos || got.Willingness != agent.Willingness || got.Susceptibility != agent.Susceptibility || !reflect.DeepEqual(got.Opinions, agent.Opinions) || !reflect.DeepEqual(got.Confidence, agent.Confidence) {
-		t.Fatalf("get agent returned %+v, want fields from %+v", got, agent)
-	}
-
-	agent.Name = "after"
-	agent.StartPos = 0
-	agent.Willingness = 0
-	agent.Opinions = []uint{7}
-	agent.Confidence = []uint{}
-	if err := repo.UpdateOne(agent); err != nil {
-		t.Fatalf("update agent: %v", err)
+	if len(gotAgents) != 2 || gotAgents[0].ID != 10 || gotAgents[1].ID != 20 {
+		t.Fatalf("agents = %+v", gotAgents)
 	}
 
-	got, err = repo.GetOneById(agent.ID)
+	locationRepo := NewLocationRepo(db)
+	locations := []*models.Location{
+		{Model: gorm.Model{ID: 30}, Links: []uint{1, 2}},
+		{Model: gorm.Model{ID: 40}, Links: []uint{}},
+	}
+	if err := locationRepo.InsertMany(ctx, locations); err != nil {
+		t.Fatalf("insert locations: %v", err)
+	}
+	gotLocations, err := locationRepo.GetAll(ctx)
 	if err != nil {
-		t.Fatalf("get updated agent: %v", err)
+		t.Fatalf("get locations: %v", err)
 	}
-	if got.Name != "after" || got.StartPos != 0 || got.Willingness != 0 || !reflect.DeepEqual(got.Opinions, []uint{7}) || !reflect.DeepEqual(got.Confidence, []uint{}) {
-		t.Fatalf("update agent returned %+v", got)
+	if len(gotLocations) != 2 || !reflect.DeepEqual(gotLocations[0].Links, []uint{1, 2}) {
+		t.Fatalf("locations = %+v", gotLocations)
 	}
 
-	if err := repo.DeleteOneById(agent.ID); err != nil {
-		t.Fatalf("delete agent: %v", err)
+	opinionRepo := NewOpinionRepo(db)
+	opinions := []*models.Opinion{{Model: gorm.Model{ID: 50}, Topic: "topic"}}
+	if err := opinionRepo.InsertMany(ctx, opinions); err != nil {
+		t.Fatalf("insert opinions: %v", err)
 	}
-	if _, err := repo.GetOneById(agent.ID); !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("get deleted agent error = %v, want gorm.ErrRecordNotFound", err)
+	gotOpinions, err := opinionRepo.GetAll(ctx)
+	if err != nil {
+		t.Fatalf("get opinions: %v", err)
+	}
+	if len(gotOpinions) != 1 || gotOpinions[0].Topic != "topic" {
+		t.Fatalf("opinions = %+v", gotOpinions)
 	}
 }
 
-func TestFrameRepoCRUD(t *testing.T) {
-	db := newTestDB(t, &models.Frame{})
-	repo := NewFrameRepo(db)
-	frame := &models.Frame{Agent: 1, Space: 2, Interaction: 3, Frame: 4}
+func TestStateRepositories(t *testing.T) {
+	ctx := context.Background()
+	db := newTestDB(t)
 
-	if err := repo.InsertOne(frame); err != nil {
-		t.Fatalf("insert frame: %v", err)
+	if err := NewAgentRepo(db).InsertMany(ctx, []*models.Agent{
+		{Model: gorm.Model{ID: 1}, Name: "a"},
+		{Model: gorm.Model{ID: 2}, Name: "b"},
+	}); err != nil {
+		t.Fatalf("insert agents: %v", err)
 	}
-	if frame.ID == 0 {
-		t.Fatal("insert frame: ID was not populated")
+	if err := NewLocationRepo(db).InsertMany(ctx, []*models.Location{{Model: gorm.Model{ID: 3}, Links: []uint{1}}}); err != nil {
+		t.Fatalf("insert locations: %v", err)
 	}
-
-	got, err := repo.GetOneById(frame.ID)
-	if err != nil {
-		t.Fatalf("get frame: %v", err)
-	}
-	if got.Agent != 1 || got.Space != 2 || got.Interaction != 3 || got.Frame != 4 {
-		t.Fatalf("get frame returned %+v", got)
+	if err := NewOpinionRepo(db).InsertMany(ctx, []*models.Opinion{{Model: gorm.Model{ID: 4}, Topic: "t"}}); err != nil {
+		t.Fatalf("insert opinions: %v", err)
 	}
 
-	frame.Agent = 5
-	frame.Space = 6
-	frame.Interaction = 0
-	frame.Frame = 8
-	if err := repo.UpdateOne(frame); err != nil {
-		t.Fatalf("update frame: %v", err)
+	locationStates := []*models.LocationState{{AgentID: 1, LocationID: 3, Frame: 1}}
+	if err := NewLocationStateRepo(db).InsertMany(ctx, locationStates); err != nil {
+		t.Fatalf("insert location states: %v", err)
+	}
+	gotLocationStates, err := NewLocationStateRepo(db).GetAll(ctx)
+	if err != nil || len(gotLocationStates) != 1 || gotLocationStates[0].AgentID != 1 || gotLocationStates[0].LocationID != 3 {
+		t.Fatalf("location states = %+v, err = %v", gotLocationStates, err)
 	}
 
-	got, err = repo.GetOneById(frame.ID)
-	if err != nil {
-		t.Fatalf("get updated frame: %v", err)
+	opinionStates := []*models.OpinionState{{AgentID: 1, OpinionID: 4, Value: 0.5, Confidence: 0.7, Frame: 2}}
+	if err := NewOpinionStateRepo(db).InsertMany(ctx, opinionStates); err != nil {
+		t.Fatalf("insert opinion states: %v", err)
 	}
-	if got.Agent != 5 || got.Space != 6 || got.Interaction != 0 || got.Frame != 8 {
-		t.Fatalf("update frame returned %+v", got)
+	gotOpinionStates, err := NewOpinionStateRepo(db).GetAll(ctx)
+	if err != nil || len(gotOpinionStates) != 1 || gotOpinionStates[0].OpinionID != 4 || gotOpinionStates[0].Value != 0.5 {
+		t.Fatalf("opinion states = %+v, err = %v", gotOpinionStates, err)
 	}
 
-	if err := repo.DeleteOneById(frame.ID); err != nil {
-		t.Fatalf("delete frame: %v", err)
+	relationStates := []*models.RelationState{{ObserverID: 1, ObserveeID: 2, Frame: 3, Familiarity: 0.4, Judgement: 0.8}}
+	if err := NewRelationStateRepo(db).InsertMany(ctx, relationStates); err != nil {
+		t.Fatalf("insert relation states: %v", err)
 	}
-	if _, err := repo.GetOneById(frame.ID); !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("get deleted frame error = %v, want gorm.ErrRecordNotFound", err)
+	gotRelationStates, err := NewRelationStateRepo(db).GetAll(ctx)
+	if err != nil || len(gotRelationStates) != 1 || gotRelationStates[0].ObserverID != 1 || gotRelationStates[0].ObserveeID != 2 || gotRelationStates[0].Judgement != 0.8 {
+		t.Fatalf("relation states = %+v, err = %v", gotRelationStates, err)
 	}
 }
 
-func TestRelationRepoCRUD(t *testing.T) {
-	db := newTestDB(t, &models.Relation{})
-	repo := NewRelationRepo(db)
-	relation := &models.Relation{Observer: 1, Observee: 2, Familiarity: 3, Judgment: 4}
+func TestEventRepo(t *testing.T) {
+	ctx := context.Background()
+	db := newTestDB(t)
+	repo := NewEventRepo(db)
 
-	if err := repo.InsertOne(relation); err != nil {
-		t.Fatalf("insert relation: %v", err)
+	first := &models.Event{Layer: "layer", Status: "first"}
+	second := &models.Event{Layer: "layer", Status: "second"}
+	if err := repo.InsertOne(ctx, first); err != nil {
+		t.Fatalf("insert first event: %v", err)
 	}
-	if relation.ID == 0 {
-		t.Fatal("insert relation: ID was not populated")
+	if err := repo.InsertOne(ctx, second); err != nil {
+		t.Fatalf("insert second event: %v", err)
 	}
 
-	got, err := repo.GetOneById(relation.ID)
+	got, err := repo.GetFirstByLayer(ctx, "layer")
 	if err != nil {
-		t.Fatalf("get relation: %v", err)
+		t.Fatalf("get event: %v", err)
 	}
-	if got.Observer != 1 || got.Observee != 2 || got.Familiarity != 3 || got.Judgment != 4 {
-		t.Fatalf("get relation returned %+v", got)
+	if got.ID != first.ID || got.Status != "first" {
+		t.Fatalf("event = %+v, want first event", got)
 	}
-
-	relation.Observer = 5
-	relation.Observee = 6
-	relation.Familiarity = 0
-	relation.Judgment = 8
-	if err := repo.UpdateOne(relation); err != nil {
-		t.Fatalf("update relation: %v", err)
-	}
-
-	got, err = repo.GetOneById(relation.ID)
-	if err != nil {
-		t.Fatalf("get updated relation: %v", err)
-	}
-	if got.Observer != 5 || got.Observee != 6 || got.Familiarity != 0 || got.Judgment != 8 {
-		t.Fatalf("update relation returned %+v", got)
-	}
-
-	if err := repo.DeleteOneById(relation.ID); err != nil {
-		t.Fatalf("delete relation: %v", err)
-	}
-	if _, err := repo.GetOneById(relation.ID); !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("get deleted relation error = %v, want gorm.ErrRecordNotFound", err)
+	if _, err := repo.GetFirstByLayer(ctx, "missing"); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("missing event error = %v, want ErrRecordNotFound", err)
 	}
 }
 
-func TestSpaceRepoCRUD(t *testing.T) {
-	db := newTestDB(t, &models.Space{})
-	repo := NewSpaceRepo(db)
-	space := &models.Space{Links: []uint{1, 2}}
+func TestProjectRepo(t *testing.T) {
+	ctx := context.Background()
+	db := newTestDB(t)
+	repo := NewProjectRepo(db)
 
-	if err := repo.InsertOne(space); err != nil {
-		t.Fatalf("insert space: %v", err)
-	}
-	if space.ID == 0 {
-		t.Fatal("insert space: ID was not populated")
+	project := &models.Project{Name: "project", Seed: 7, MaxFrames: 8}
+	opinions := []*models.Opinion{{Model: gorm.Model{ID: 1}, Topic: "topic"}}
+	locations := []*models.Location{{Model: gorm.Model{ID: 2}, Links: []uint{3}}}
+	agents := []*models.Agent{{Model: gorm.Model{ID: 4}, Name: "observer"}, {Model: gorm.Model{ID: 5}, Name: "observee"}}
+	relations := []*models.RelationState{{ObserverID: 4, ObserveeID: 5, Frame: 1, Familiarity: 0.2, Judgement: 0.3}}
+	if err := repo.InsertInit(ctx, project, opinions, locations, agents, relations); err != nil {
+		t.Fatalf("insert project init: %v", err)
 	}
 
-	got, err := repo.GetOneById(space.ID)
+	gotProject, err := repo.GetFirst(ctx)
 	if err != nil {
-		t.Fatalf("get space: %v", err)
+		t.Fatalf("get project: %v", err)
 	}
-	if !reflect.DeepEqual(got.Links, space.Links) {
-		t.Fatalf("get space returned %+v, want fields from %+v", got, space)
-	}
-
-	space.Links = []uint{}
-	if err := repo.UpdateOne(space); err != nil {
-		t.Fatalf("update space: %v", err)
+	if gotProject.Name != "project" || gotProject.Seed != 7 || gotProject.MaxFrames != 8 {
+		t.Fatalf("project = %+v", gotProject)
 	}
 
-	got, err = repo.GetOneById(space.ID)
+	relationStates := []*models.RelationState{{ObserverID: 4, ObserveeID: 5, Frame: 2}}
+	opinionStates := []*models.OpinionState{{AgentID: 4, OpinionID: 1, Value: 0.9, Confidence: 0.8, Frame: 2}}
+	locationStates := []*models.LocationState{{AgentID: 4, LocationID: 2, Frame: 2}}
+	if err := repo.InsertState(ctx, relationStates, opinionStates, locationStates); err != nil {
+		t.Fatalf("insert project state: %v", err)
+	}
+	if got, err := NewRelationStateRepo(db).GetAll(ctx); err != nil || len(got) != 2 {
+		t.Fatalf("relation states = %+v, err = %v", got, err)
+	}
+	if got, err := NewOpinionStateRepo(db).GetAll(ctx); err != nil || len(got) != 1 {
+		t.Fatalf("opinion states = %+v, err = %v", got, err)
+	}
+	if got, err := NewLocationStateRepo(db).GetAll(ctx); err != nil || len(got) != 1 {
+		t.Fatalf("location states = %+v, err = %v", got, err)
+	}
+}
+
+func TestProjectRepoRollsBackOnInsertFailure(t *testing.T) {
+	ctx := context.Background()
+	db := newTestDB(t)
+	repo := NewProjectRepo(db)
+
+	project := &models.Project{Name: "rolled-back"}
+	agents := []*models.Agent{
+		{Model: gorm.Model{ID: 99}, Name: "duplicate"},
+		{Model: gorm.Model{ID: 99}, Name: "duplicate"},
+	}
+	if err := repo.InsertInit(ctx, project, nil, nil, agents, nil); err == nil {
+		t.Fatal("insert project init succeeded, want duplicate key error")
+	}
+	if _, err := repo.GetFirst(ctx); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("project after rollback error = %v, want ErrRecordNotFound", err)
+	}
+	gotAgents, err := NewAgentRepo(db).GetAll(ctx)
 	if err != nil {
-		t.Fatalf("get updated space: %v", err)
+		t.Fatalf("get agents after rollback: %v", err)
 	}
-	if !reflect.DeepEqual(got.Links, []uint{}) {
-		t.Fatalf("update space returned %+v", got)
-	}
-
-	if err := repo.DeleteOneById(space.ID); err != nil {
-		t.Fatalf("delete space: %v", err)
-	}
-	if _, err := repo.GetOneById(space.ID); !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("get deleted space error = %v, want gorm.ErrRecordNotFound", err)
+	if len(gotAgents) != 0 {
+		t.Fatalf("agents after rollback = %+v, want none", gotAgents)
 	}
 }

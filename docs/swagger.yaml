@@ -1,142 +1,44 @@
 basePath: /
 definitions:
-  dto.AgentCreate:
+  dto.AgentGetDTO:
     properties:
-      confidence:
-        items:
-          type: integer
-        type: array
-      name:
-        type: string
-      opinions:
-        items:
-          type: integer
-        type: array
-      startPos:
-        type: integer
-      susceptibility:
-        type: integer
-      willingness:
-        type: integer
-    type: object
-  dto.AgentResponse:
-    properties:
-      confidence:
-        items:
-          type: integer
-        type: array
       id:
         type: integer
       name:
         type: string
-      opinions:
-        items:
-          type: integer
-        type: array
-      startPos:
-        type: integer
       susceptibility:
-        type: integer
+        type: number
       willingness:
-        type: integer
+        type: number
     type: object
-  dto.AgentUpdate:
+  dto.AgentPostDTO:
     properties:
-      confidence:
-        items:
-          type: integer
-        type: array
+      id:
+        type: integer
       name:
         type: string
-      opinions:
-        items:
-          type: integer
-        type: array
-      startPos:
-        type: integer
       susceptibility:
-        type: integer
+        type: number
       willingness:
-        type: integer
+        type: number
     type: object
-  dto.FrameCreate:
+  dto.EventGetDTO:
     properties:
-      agent:
-        type: integer
-      frame:
-        type: integer
-      interaction:
-        type: integer
-      space:
-        type: integer
-    type: object
-  dto.FrameResponse:
-    properties:
-      agent:
-        type: integer
-      frame:
-        type: integer
       id:
         type: integer
-      interaction:
-        type: integer
-      space:
-        type: integer
+      layer:
+        type: string
+      status:
+        type: string
     type: object
-  dto.FrameUpdate:
+  dto.EventPostDTO:
     properties:
-      agent:
-        type: integer
-      frame:
-        type: integer
-      interaction:
-        type: integer
-      space:
-        type: integer
+      layer:
+        type: string
+      status:
+        type: string
     type: object
-  dto.RelationCreate:
-    properties:
-      familiarity:
-        type: integer
-      judgment:
-        type: integer
-      observee:
-        type: integer
-      observer:
-        type: integer
-    type: object
-  dto.RelationResponse:
-    properties:
-      familiarity:
-        type: integer
-      id:
-        type: integer
-      judgment:
-        type: integer
-      observee:
-        type: integer
-      observer:
-        type: integer
-    type: object
-  dto.RelationUpdate:
-    properties:
-      familiarity:
-        type: integer
-      judgment:
-        type: integer
-      observee:
-        type: integer
-      observer:
-        type: integer
-    type: object
-  dto.SpaceCreate:
-    properties:
-      links:
-        items:
-          type: integer
-        type: array
-    type: object
-  dto.SpaceResponse:
+  dto.LocationGetDTO:
     properties:
       id:
         type: integer
@@ -145,396 +47,519 @@ definitions:
           type: integer
         type: array
     type: object
-  dto.SpaceUpdate:
+  dto.LocationPostDTO:
     properties:
+      id:
+        type: integer
       links:
         items:
           type: integer
         type: array
+    type: object
+  dto.LocationStateGetDTO:
+    properties:
+      agent_id:
+        type: integer
+      frame:
+        type: integer
+      id:
+        type: integer
+      location_id:
+        type: integer
+    type: object
+  dto.LocationStatePostDTO:
+    properties:
+      agent_id:
+        type: integer
+      frame:
+        type: integer
+      location_id:
+        type: integer
+    type: object
+  dto.OpinionGetDTO:
+    properties:
+      id:
+        type: integer
+      topic:
+        type: string
+    type: object
+  dto.OpinionPostDTO:
+    properties:
+      id:
+        type: integer
+      topic:
+        type: string
+    type: object
+  dto.OpinionStateGetDTO:
+    properties:
+      agent_id:
+        type: integer
+      confidence:
+        type: number
+      frame:
+        type: integer
+      id:
+        type: integer
+      opinion_id:
+        type: integer
+      value:
+        type: number
+    type: object
+  dto.OpinionStatePostDTO:
+    properties:
+      agent_id:
+        type: integer
+      confidence:
+        type: number
+      frame:
+        type: integer
+      opinion_id:
+        type: integer
+      value:
+        type: number
+    type: object
+  dto.ProjectInitGetDTO:
+    properties:
+      agents:
+        items:
+          $ref: '#/definitions/dto.AgentGetDTO'
+        type: array
+      locations:
+        items:
+          $ref: '#/definitions/dto.LocationGetDTO'
+        type: array
+      max_frames:
+        type: integer
+      name:
+        type: string
+      opinions:
+        items:
+          $ref: '#/definitions/dto.OpinionGetDTO'
+        type: array
+      relations:
+        items:
+          $ref: '#/definitions/dto.RelationStateGetDTO'
+        type: array
+      seed:
+        type: integer
+    type: object
+  dto.ProjectInitPostDTO:
+    properties:
+      agents:
+        items:
+          $ref: '#/definitions/dto.AgentPostDTO'
+        type: array
+      locations:
+        items:
+          $ref: '#/definitions/dto.LocationPostDTO'
+        type: array
+      max_frames:
+        type: integer
+      name:
+        type: string
+      opinions:
+        items:
+          $ref: '#/definitions/dto.OpinionPostDTO'
+        type: array
+      relations:
+        items:
+          $ref: '#/definitions/dto.RelationStatePostDTO'
+        type: array
+      seed:
+        type: integer
+    type: object
+  dto.ProjectStateGetDTO:
+    properties:
+      location_states:
+        items:
+          $ref: '#/definitions/dto.LocationStateGetDTO'
+        type: array
+      opinion_states:
+        items:
+          $ref: '#/definitions/dto.OpinionStateGetDTO'
+        type: array
+      relation_states:
+        items:
+          $ref: '#/definitions/dto.RelationStateGetDTO'
+        type: array
+    type: object
+  dto.ProjectStatePostDTO:
+    properties:
+      location_states:
+        items:
+          $ref: '#/definitions/dto.LocationStatePostDTO'
+        type: array
+      opinion_states:
+        items:
+          $ref: '#/definitions/dto.OpinionStatePostDTO'
+        type: array
+      relation_states:
+        items:
+          $ref: '#/definitions/dto.RelationStatePostDTO'
+        type: array
+    type: object
+  dto.RelationStateGetDTO:
+    properties:
+      familiarity:
+        type: number
+      frame:
+        type: integer
+      id:
+        type: integer
+      judgement:
+        type: number
+      observee_id:
+        type: integer
+      observer_id:
+        type: integer
+    type: object
+  dto.RelationStatePostDTO:
+    properties:
+      familiarity:
+        type: number
+      frame:
+        type: integer
+      judgement:
+        type: number
+      observee_id:
+        type: integer
+      observer_id:
+        type: integer
     type: object
 host: localhost:8080
 info:
   contact: {}
-  description: HTTP API for agents, frames, relations, and spaces.
+  description: HTTP API for projects, agents, locations, opinions, states, and events.
   title: GPT Backend API
   version: "1.0"
 paths:
   /agent:
-    post:
-      consumes:
-      - application/json
-      parameters:
-      - description: Agent to create
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.AgentCreate'
-      responses:
-        "201":
-          description: Created
-        "400":
-          description: Malformed JSON
-        "500":
-          description: Internal server error
-      summary: Create an agent
-      tags:
-      - agents
-  /agent/{id}:
-    delete:
-      parameters:
-      - description: Agent ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Invalid ID
-        "404":
-          description: Agent not found
-        "500":
-          description: Internal server error
-      summary: Delete an agent
-      tags:
-      - agents
     get:
-      parameters:
-      - description: Agent ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/dto.AgentResponse'
-        "400":
-          description: Invalid ID
-        "404":
-          description: Agent not found
+            items:
+              $ref: '#/definitions/dto.AgentGetDTO'
+            type: array
         "500":
           description: Internal server error
-      summary: Get an agent by ID
+      summary: List agents
       tags:
       - agents
-    patch:
-      consumes:
-      - application/json
-      parameters:
-      - description: Agent ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
-      - description: Fields to update
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.AgentUpdate'
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Invalid ID or malformed JSON
-        "404":
-          description: Agent not found
-        "500":
-          description: Internal server error
-      summary: Partially update an agent
-      tags:
-      - agents
-  /frame:
     post:
       consumes:
       - application/json
       parameters:
-      - description: Frame to create
+      - description: Agents to create
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/dto.FrameCreate'
+          items:
+            $ref: '#/definitions/dto.AgentPostDTO'
+          type: array
       responses:
         "201":
           description: Created
         "400":
-          description: Malformed JSON
-        "500":
-          description: Internal server error
-      summary: Create a frame
+          description: Malformed JSON or insert failure
+      summary: Create agents
       tags:
-      - frames
-  /frame/{id}:
-    delete:
+      - agents
+  /event:
+    post:
+      consumes:
+      - application/json
       parameters:
-      - description: Frame ID
-        in: path
-        minimum: 1
-        name: id
+      - description: Event to create
+        in: body
+        name: request
         required: true
-        type: integer
+        schema:
+          $ref: '#/definitions/dto.EventPostDTO'
       responses:
-        "204":
-          description: No Content
+        "201":
+          description: Created
         "400":
-          description: Invalid ID
-        "404":
-          description: Frame not found
-        "500":
-          description: Internal server error
-      summary: Delete a frame
+          description: Malformed JSON or insert failure
+      summary: Create an event
       tags:
-      - frames
+      - events
+  /event/{layername}:
     get:
       parameters:
-      - description: Frame ID
+      - description: Layer name
         in: path
-        minimum: 1
-        name: id
+        name: layername
         required: true
-        type: integer
+        type: string
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/dto.FrameResponse'
+            $ref: '#/definitions/dto.EventGetDTO'
         "400":
-          description: Invalid ID
+          description: Invalid layer name
         "404":
-          description: Frame not found
+          description: Event not found
         "500":
           description: Internal server error
-      summary: Get a frame by ID
+      summary: Get the first event for a layer
       tags:
-      - frames
-    patch:
+      - events
+  /location:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.LocationGetDTO'
+            type: array
+        "500":
+          description: Internal server error
+      summary: List locations
+      tags:
+      - locations
+    post:
       consumes:
       - application/json
       parameters:
-      - description: Frame ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
-      - description: Fields to update
+      - description: Locations to create
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/dto.FrameUpdate'
+          items:
+            $ref: '#/definitions/dto.LocationPostDTO'
+          type: array
       responses:
-        "204":
-          description: No Content
+        "201":
+          description: Created
         "400":
-          description: Invalid ID or malformed JSON
-        "404":
-          description: Frame not found
+          description: Malformed JSON or insert failure
+      summary: Create locations
+      tags:
+      - locations
+  /location/state:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.LocationStateGetDTO'
+            type: array
         "500":
           description: Internal server error
-      summary: Partially update a frame
+      summary: List location states
       tags:
-      - frames
+      - location-states
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Location states to create
+        in: body
+        name: request
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/dto.LocationStatePostDTO'
+          type: array
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Malformed JSON or insert failure
+      summary: Create location states
+      tags:
+      - location-states
+  /opinion:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.OpinionGetDTO'
+            type: array
+        "500":
+          description: Internal server error
+      summary: List opinions
+      tags:
+      - opinions
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Opinions to create
+        in: body
+        name: request
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/dto.OpinionPostDTO'
+          type: array
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Malformed JSON or insert failure
+      summary: Create opinions
+      tags:
+      - opinions
+  /opinion/state:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/dto.OpinionStateGetDTO'
+            type: array
+        "500":
+          description: Internal server error
+      summary: List opinion states
+      tags:
+      - opinion-states
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Opinion states to create
+        in: body
+        name: request
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/dto.OpinionStatePostDTO'
+          type: array
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Malformed JSON or insert failure
+      summary: Create opinion states
+      tags:
+      - opinion-states
+  /project:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ProjectInitGetDTO'
+        "404":
+          description: Project not found
+        "500":
+          description: Internal server error
+      summary: Get the first project with initial data
+      tags:
+      - projects
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Project and initial data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ProjectInitPostDTO'
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Malformed JSON or insert failure
+      summary: Create a project with initial data
+      tags:
+      - projects
+  /project/state:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/dto.ProjectStateGetDTO'
+        "404":
+          description: State not found
+        "500":
+          description: Internal server error
+      summary: Get project state data
+      tags:
+      - projects
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: State data
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.ProjectStatePostDTO'
+      responses:
+        "201":
+          description: Created
+        "400":
+          description: Malformed JSON or insert failure
+      summary: Create project state data
+      tags:
+      - projects
   /relation:
-    post:
-      consumes:
-      - application/json
-      parameters:
-      - description: Relation to create
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.RelationCreate'
-      responses:
-        "201":
-          description: Created
-        "400":
-          description: Malformed JSON
-        "500":
-          description: Internal server error
-      summary: Create a relation
-      tags:
-      - relations
-  /relation/{id}:
-    delete:
-      parameters:
-      - description: Relation ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Invalid ID
-        "404":
-          description: Relation not found
-        "500":
-          description: Internal server error
-      summary: Delete a relation
-      tags:
-      - relations
     get:
-      parameters:
-      - description: Relation ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/dto.RelationResponse'
-        "400":
-          description: Invalid ID
-        "404":
-          description: Relation not found
+            items:
+              $ref: '#/definitions/dto.RelationStateGetDTO'
+            type: array
         "500":
           description: Internal server error
-      summary: Get a relation by ID
+      summary: List relation states
       tags:
-      - relations
-    patch:
-      consumes:
-      - application/json
-      parameters:
-      - description: Relation ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
-      - description: Fields to update
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.RelationUpdate'
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Invalid ID or malformed JSON
-        "404":
-          description: Relation not found
-        "500":
-          description: Internal server error
-      summary: Partially update a relation
-      tags:
-      - relations
-  /space:
+      - relation-states
     post:
       consumes:
       - application/json
       parameters:
-      - description: Space to create
+      - description: Relation states to create
         in: body
         name: request
         required: true
         schema:
-          $ref: '#/definitions/dto.SpaceCreate'
+          items:
+            $ref: '#/definitions/dto.RelationStatePostDTO'
+          type: array
       responses:
         "201":
           description: Created
         "400":
-          description: Malformed JSON
-        "500":
-          description: Internal server error
-      summary: Create a space
+          description: Malformed JSON or insert failure
+      summary: Create relation states
       tags:
-      - spaces
-  /space/{id}:
-    delete:
-      parameters:
-      - description: Space ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Invalid ID
-        "404":
-          description: Space not found
-        "500":
-          description: Internal server error
-      summary: Delete a space
-      tags:
-      - spaces
-    get:
-      parameters:
-      - description: Space ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: OK
-          schema:
-            $ref: '#/definitions/dto.SpaceResponse'
-        "400":
-          description: Invalid ID
-        "404":
-          description: Space not found
-        "500":
-          description: Internal server error
-      summary: Get a space by ID
-      tags:
-      - spaces
-    patch:
-      consumes:
-      - application/json
-      parameters:
-      - description: Space ID
-        in: path
-        minimum: 1
-        name: id
-        required: true
-        type: integer
-      - description: Fields to update
-        in: body
-        name: request
-        required: true
-        schema:
-          $ref: '#/definitions/dto.SpaceUpdate'
-      responses:
-        "204":
-          description: No Content
-        "400":
-          description: Invalid ID or malformed JSON
-        "404":
-          description: Space not found
-        "500":
-          description: Internal server error
-      summary: Partially update a space
-      tags:
-      - spaces
+      - relation-states
 schemes:
 - http
 swagger: "2.0"

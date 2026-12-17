@@ -21,25 +21,25 @@ func NewMux(dbfile *string) *http.ServeMux {
 		panic(err)
 	}
 
+	projectRepo := repositories.NewProjectRepo(db)
 	agentRepo := repositories.NewAgentRepo(db)
-	agentService := services.NewAgentService(*agentRepo)
-	agentHandler := handlers.NewAgentHandler(*agentService)
-	routes.RegisterAgentMux(mux, agentHandler)
+	locationRepo := repositories.NewLocationRepo(db)
+	opinionRepo := repositories.NewOpinionRepo(db)
+	locationStateRepo := repositories.NewLocationStateRepo(db)
+	opinionStateRepo := repositories.NewOpinionStateRepo(db)
+	relationStateRepo := repositories.NewRelationStateRepo(db)
+	eventRepo := repositories.NewEventRepo(db)
 
-	frameRepo := repositories.NewFrameRepo(db)
-	frameService := services.NewFrameService(*frameRepo)
-	frameHandler := handlers.NewFrameHandler(*frameService)
-	routes.RegisterFrameMux(mux, frameHandler)
+	projectService := services.NewProjectService(projectRepo, opinionRepo, locationRepo, agentRepo, relationStateRepo, opinionStateRepo, locationStateRepo)
+	routes.RegisterProjectMux(mux, handlers.NewProjectHandler(projectService))
 
-	relationRepo := repositories.NewRelationRepo(db)
-	relationService := services.NewRelationService(*relationRepo)
-	relationHandler := handlers.NewRelationHandler(*relationService)
-	routes.RegisterRelationMux(mux, relationHandler)
-
-	spaceRepo := repositories.NewSpaceRepo(db)
-	spaceService := services.NewSpaceService(*spaceRepo)
-	spaceHandler := handlers.NewSpaceHandler(*spaceService)
-	routes.RegisterSpaceMux(mux, spaceHandler)
+	routes.RegisterAgentMux(mux, handlers.NewAgentHandler(services.NewAgentService(agentRepo)))
+	routes.RegisterLocationMux(mux, handlers.NewLocationHandler(services.NewLocationService(locationRepo)))
+	routes.RegisterLocationStateMux(mux, handlers.NewLocationStateHandler(services.NewLocationStateService(locationStateRepo)))
+	routes.RegisterOpinionMux(mux, handlers.NewOpinionHandler(services.NewOpinionService(opinionRepo)))
+	routes.RegisterOpinionStateMux(mux, handlers.NewOpinionStateHandler(services.NewOpinionStateService(opinionStateRepo)))
+	routes.RegisterRelationStateMux(mux, handlers.NewRelationStateHandler(services.NewRelationStateService(relationStateRepo)))
+	routes.RegisterEventMux(mux, handlers.NewEventHandler(services.NewEventService(eventRepo)))
 
 	return mux
 }

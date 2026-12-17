@@ -20,10 +20,14 @@ func NewDatabase(dbfile *string) (*gorm.DB, error) {
 	}
 
 	if err := db.AutoMigrate(
+		&models.Project{},
 		&models.Agent{},
-		&models.Frame{},
-		&models.Relation{},
-		&models.Space{},
+		&models.Location{},
+		&models.Opinion{},
+		&models.LocationState{},
+		&models.OpinionState{},
+		&models.RelationState{},
+		&models.Event{},
 	); err != nil {
 		return nil, err
 	}

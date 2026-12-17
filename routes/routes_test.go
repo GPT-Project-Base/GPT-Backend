@@ -18,28 +18,47 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-type routeSuite struct {
-	entity      any
-	basePath    string
-	register    func(*http.ServeMux, *gorm.DB)
-	createBody  string
-	updateBody  string
-	createdJSON string
-	updatedJSON string
-}
-
-func newRouteTestDB(t *testing.T, entity any) *gorm.DB {
+func newRouteTestMux(t *testing.T) *http.ServeMux {
 	t.Helper()
-
 	dsn := fmt.Sprintf("file:%s?mode=memory&cache=shared", strings.ReplaceAll(t.Name(), "/", "_"))
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
-	if err := db.AutoMigrate(entity); err != nil {
+	if err := db.AutoMigrate(
+		&models.Project{},
+		&models.Agent{},
+		&models.Location{},
+		&models.Opinion{},
+		&models.LocationState{},
+		&models.OpinionState{},
+		&models.RelationState{},
+		&models.Event{},
+	); err != nil {
 		t.Fatalf("migrate test database: %v", err)
 	}
-	return db
+
+	mux := http.NewServeMux()
+	projectRepo := repositories.NewProjectRepo(db)
+	agentRepo := repositories.NewAgentRepo(db)
+	locationRepo := repositories.NewLocationRepo(db)
+	opinionRepo := repositories.NewOpinionRepo(db)
+	locationStateRepo := repositories.NewLocationStateRepo(db)
+	opinionStateRepo := repositories.NewOpinionStateRepo(db)
+	relationStateRepo := repositories.NewRelationStateRepo(db)
+	eventRepo := repositories.NewEventRepo(db)
+
+	RegisterProjectMux(mux, handlers.NewProjectHandler(services.NewProjectService(
+		projectRepo, opinionRepo, locationRepo, agentRepo, relationStateRepo, opinionStateRepo, locationStateRepo,
+	)))
+	RegisterAgentMux(mux, handlers.NewAgentHandler(services.NewAgentService(agentRepo)))
+	RegisterLocationMux(mux, handlers.NewLocationHandler(services.NewLocationService(locationRepo)))
+	RegisterLocationStateMux(mux, handlers.NewLocationStateHandler(services.NewLocationStateService(locationStateRepo)))
+	RegisterOpinionMux(mux, handlers.NewOpinionHandler(services.NewOpinionService(opinionRepo)))
+	RegisterOpinionStateMux(mux, handlers.NewOpinionStateHandler(services.NewOpinionStateService(opinionStateRepo)))
+	RegisterRelationStateMux(mux, handlers.NewRelationStateHandler(services.NewRelationStateService(relationStateRepo)))
+	RegisterEventMux(mux, handlers.NewEventHandler(services.NewEventService(eventRepo)))
+	return mux
 }
 
 func performRouteRequest(mux *http.ServeMux, method, path, body string) *httptest.ResponseRecorder {
@@ -62,7 +81,6 @@ func assertRouteJSON(t *testing.T, response *httptest.ResponseRecorder, expected
 	if contentType := response.Header().Get("Content-Type"); contentType != "application/json" {
 		t.Fatalf("Content-Type = %q, want application/json", contentType)
 	}
-
 	var got any
 	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode response JSON: %v", err)
@@ -76,83 +94,31 @@ func assertRouteJSON(t *testing.T, response *httptest.ResponseRecorder, expected
 	}
 }
 
-func runRouteSuite(t *testing.T, suite routeSuite) {
-	t.Helper()
+func TestRoutes(t *testing.T) {
+	mux := newRouteTestMux(t)
 
-	db := newRouteTestDB(t, suite.entity)
-	mux := http.NewServeMux()
-	suite.register(mux, db)
-	resourcePath := suite.basePath + "/1"
+	// Empty collection endpoints.
+	for _, path := range []string{"/agent", "/location", "/location/state", "/opinion", "/opinion/state", "/relation"} {
+		assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, path, ""), `[]`)
+	}
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodGet, "/project", ""), http.StatusNotFound)
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodGet, "/project/state", ""), http.StatusNotFound)
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodGet, "/event/missing", ""), http.StatusNotFound)
 
-	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, suite.basePath, suite.createBody), http.StatusCreated)
-	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, resourcePath, ""), suite.createdJSON)
-	assertRouteStatus(t, performRouteRequest(mux, http.MethodPatch, resourcePath, suite.updateBody), http.StatusNoContent)
-	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, resourcePath, ""), suite.updatedJSON)
-	assertRouteStatus(t, performRouteRequest(mux, http.MethodDelete, resourcePath, ""), http.StatusNoContent)
-	assertRouteStatus(t, performRouteRequest(mux, http.MethodGet, resourcePath, ""), http.StatusNotFound)
-	assertRouteStatus(t, performRouteRequest(mux, http.MethodPut, resourcePath, ""), http.StatusMethodNotAllowed)
-}
+	// Project and state routes.
+	projectBody := `{"name":"project","seed":1,"max_frames":2,"opinions":[{"id":1,"topic":"topic"}],"locations":[{"id":2,"links":[]}],"agents":[{"id":3,"name":"observer"},{"id":4,"name":"observee"}],"relations":[{"observer_id":3,"observee_id":4,"frame":1}]}`
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/project", projectBody), http.StatusCreated)
+	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, "/project", ""), `{"name":"project","seed":1,"max_frames":2,"opinions":[{"id":1,"topic":"topic"}],"locations":[{"id":2,"links":[]}],"agents":[{"id":3,"name":"observer","susceptibility":0,"willingness":0},{"id":4,"name":"observee","susceptibility":0,"willingness":0}],"relations":[{"id":1,"observer_id":3,"observee_id":4,"frame":1,"familiarity":0,"judgement":0}]}`)
+	stateBody := `{"relation_states":[],"opinion_states":[{"agent_id":3,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"location_states":[{"agent_id":3,"location_id":2,"frame":1}]}`
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/project/state", stateBody), http.StatusCreated)
+	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, "/project/state", ""), `{"relation_states":[{"id":1,"observer_id":3,"observee_id":4,"frame":1,"familiarity":0,"judgement":0}],"opinion_states":[{"id":1,"agent_id":3,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"location_states":[{"id":1,"agent_id":3,"location_id":2,"frame":1}]}`)
 
-func TestAgentRoutes(t *testing.T) {
-	runRouteSuite(t, routeSuite{
-		entity:   &models.Agent{},
-		basePath: "/agent",
-		register: func(mux *http.ServeMux, db *gorm.DB) {
-			repo := repositories.NewAgentRepo(db)
-			service := services.NewAgentService(*repo)
-			RegisterAgentMux(mux, handlers.NewAgentHandler(*service))
-		},
-		createBody:  `{"name":"before","startPos":7,"willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
-		updateBody:  `{"name":"after","startPos":0,"willingness":0,"opinions":[7],"confidence":[]}`,
-		createdJSON: `{"id":1,"name":"before","startPos":7,"willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
-		updatedJSON: `{"id":1,"name":"after","startPos":0,"willingness":0,"susceptibility":2,"opinions":[7],"confidence":[]}`,
-	})
-}
+	// Event routes.
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/event", `{"layer":"layer","status":"ready"}`), http.StatusCreated)
+	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, "/event/layer", ""), `{"id":1,"layer":"layer","status":"ready"}`)
 
-func TestFrameRoutes(t *testing.T) {
-	runRouteSuite(t, routeSuite{
-		entity:   &models.Frame{},
-		basePath: "/frame",
-		register: func(mux *http.ServeMux, db *gorm.DB) {
-			repo := repositories.NewFrameRepo(db)
-			service := services.NewFrameService(*repo)
-			RegisterFrameMux(mux, handlers.NewFrameHandler(*service))
-		},
-		createBody:  `{"agent":1,"space":2,"interaction":3,"frame":4}`,
-		updateBody:  `{"agent":5,"interaction":0}`,
-		createdJSON: `{"id":1,"agent":1,"space":2,"interaction":3,"frame":4}`,
-		updatedJSON: `{"id":1,"agent":5,"space":2,"interaction":0,"frame":4}`,
-	})
-}
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodPost, "/agent", `[{"id":5,"name":"extra"}]`), http.StatusCreated)
+	assertRouteJSON(t, performRouteRequest(mux, http.MethodGet, "/agent", ""), `[{"id":3,"name":"observer","susceptibility":0,"willingness":0},{"id":4,"name":"observee","susceptibility":0,"willingness":0},{"id":5,"name":"extra","susceptibility":0,"willingness":0}]`)
 
-func TestRelationRoutes(t *testing.T) {
-	runRouteSuite(t, routeSuite{
-		entity:   &models.Relation{},
-		basePath: "/relation",
-		register: func(mux *http.ServeMux, db *gorm.DB) {
-			repo := repositories.NewRelationRepo(db)
-			service := services.NewRelationService(*repo)
-			RegisterRelationMux(mux, handlers.NewRelationHandler(*service))
-		},
-		createBody:  `{"observer":1,"observee":2,"familiarity":3,"judgment":4}`,
-		updateBody:  `{"observer":5,"familiarity":0}`,
-		createdJSON: `{"id":1,"observer":1,"observee":2,"familiarity":3,"judgment":4}`,
-		updatedJSON: `{"id":1,"observer":5,"observee":2,"familiarity":0,"judgment":4}`,
-	})
-}
-
-func TestSpaceRoutes(t *testing.T) {
-	runRouteSuite(t, routeSuite{
-		entity:   &models.Space{},
-		basePath: "/space",
-		register: func(mux *http.ServeMux, db *gorm.DB) {
-			repo := repositories.NewSpaceRepo(db)
-			service := services.NewSpaceService(*repo)
-			RegisterSpaceMux(mux, handlers.NewSpaceHandler(*service))
-		},
-		createBody:  `{"links":[1,2]}`,
-		updateBody:  `{"links":[]}`,
-		createdJSON: `{"id":1,"links":[1,2]}`,
-		updatedJSON: `{"id":1,"links":[]}`,
-	})
+	assertRouteStatus(t, performRouteRequest(mux, http.MethodPut, "/agent", ""), http.StatusMethodNotAllowed)
 }

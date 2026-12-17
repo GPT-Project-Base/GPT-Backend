@@ -16,6 +16,29 @@ const docTemplate = `{
     "basePath": "{{.BasePath}}",
     "paths": {
         "/agent": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "agents"
+                ],
+                "summary": "List agents",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.AgentGetDTO"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            },
             "post": {
                 "consumes": [
                     "application/json"
@@ -23,15 +46,18 @@ const docTemplate = `{
                 "tags": [
                     "agents"
                 ],
-                "summary": "Create an agent",
+                "summary": "Create agents",
                 "parameters": [
                     {
-                        "description": "Agent to create",
+                        "description": "Agents to create",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.AgentCreate"
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.AgentPostDTO"
+                            }
                         }
                     }
                 ],
@@ -40,141 +66,28 @@ const docTemplate = `{
                         "description": "Created"
                     },
                     "400": {
-                        "description": "Malformed JSON"
-                    },
-                    "500": {
-                        "description": "Internal server error"
+                        "description": "Malformed JSON or insert failure"
                     }
                 }
             }
         },
-        "/agent/{id}": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "agents"
-                ],
-                "summary": "Get an agent by ID",
-                "parameters": [
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Agent ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/dto.AgentResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid ID"
-                    },
-                    "404": {
-                        "description": "Agent not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            },
-            "delete": {
-                "tags": [
-                    "agents"
-                ],
-                "summary": "Delete an agent",
-                "parameters": [
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Agent ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "description": "Invalid ID"
-                    },
-                    "404": {
-                        "description": "Agent not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            },
-            "patch": {
-                "consumes": [
-                    "application/json"
-                ],
-                "tags": [
-                    "agents"
-                ],
-                "summary": "Partially update an agent",
-                "parameters": [
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Agent ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Fields to update",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.AgentUpdate"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "description": "Invalid ID or malformed JSON"
-                    },
-                    "404": {
-                        "description": "Agent not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            }
-        },
-        "/frame": {
+        "/event": {
             "post": {
                 "consumes": [
                     "application/json"
                 ],
                 "tags": [
-                    "frames"
+                    "events"
                 ],
-                "summary": "Create a frame",
+                "summary": "Create an event",
                 "parameters": [
                     {
-                        "description": "Frame to create",
+                        "description": "Event to create",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.FrameCreate"
+                            "$ref": "#/definitions/dto.EventPostDTO"
                         }
                     }
                 ],
@@ -183,29 +96,25 @@ const docTemplate = `{
                         "description": "Created"
                     },
                     "400": {
-                        "description": "Malformed JSON"
-                    },
-                    "500": {
-                        "description": "Internal server error"
+                        "description": "Malformed JSON or insert failure"
                     }
                 }
             }
         },
-        "/frame/{id}": {
+        "/event/{layername}": {
             "get": {
                 "produces": [
                     "application/json"
                 ],
                 "tags": [
-                    "frames"
+                    "events"
                 ],
-                "summary": "Get a frame by ID",
+                "summary": "Get the first event for a layer",
                 "parameters": [
                     {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Frame ID",
-                        "name": "id",
+                        "type": "string",
+                        "description": "Layer name",
+                        "name": "layername",
                         "in": "path",
                         "required": true
                     }
@@ -214,110 +123,394 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/dto.FrameResponse"
+                            "$ref": "#/definitions/dto.EventGetDTO"
                         }
                     },
                     "400": {
-                        "description": "Invalid ID"
+                        "description": "Invalid layer name"
                     },
                     "404": {
-                        "description": "Frame not found"
+                        "description": "Event not found"
                     },
                     "500": {
                         "description": "Internal server error"
                     }
                 }
-            },
-            "delete": {
+            }
+        },
+        "/location": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
                 "tags": [
-                    "frames"
+                    "locations"
                 ],
-                "summary": "Delete a frame",
-                "parameters": [
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Frame ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
+                "summary": "List locations",
                 "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "description": "Invalid ID"
-                    },
-                    "404": {
-                        "description": "Frame not found"
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.LocationGetDTO"
+                            }
+                        }
                     },
                     "500": {
                         "description": "Internal server error"
                     }
                 }
             },
-            "patch": {
+            "post": {
                 "consumes": [
                     "application/json"
                 ],
                 "tags": [
-                    "frames"
+                    "locations"
                 ],
-                "summary": "Partially update a frame",
+                "summary": "Create locations",
                 "parameters": [
                     {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Frame ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Fields to update",
+                        "description": "Locations to create",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.FrameUpdate"
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.LocationPostDTO"
+                            }
                         }
                     }
                 ],
                 "responses": {
-                    "204": {
-                        "description": "No Content"
+                    "201": {
+                        "description": "Created"
                     },
                     "400": {
-                        "description": "Invalid ID or malformed JSON"
-                    },
-                    "404": {
-                        "description": "Frame not found"
+                        "description": "Malformed JSON or insert failure"
+                    }
+                }
+            }
+        },
+        "/location/state": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "location-states"
+                ],
+                "summary": "List location states",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.LocationStateGetDTO"
+                            }
+                        }
                     },
                     "500": {
                         "description": "Internal server error"
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "location-states"
+                ],
+                "summary": "Create location states",
+                "parameters": [
+                    {
+                        "description": "Location states to create",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.LocationStatePostDTO"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "400": {
+                        "description": "Malformed JSON or insert failure"
+                    }
+                }
+            }
+        },
+        "/opinion": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "opinions"
+                ],
+                "summary": "List opinions",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.OpinionGetDTO"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "opinions"
+                ],
+                "summary": "Create opinions",
+                "parameters": [
+                    {
+                        "description": "Opinions to create",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.OpinionPostDTO"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "400": {
+                        "description": "Malformed JSON or insert failure"
+                    }
+                }
+            }
+        },
+        "/opinion/state": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "opinion-states"
+                ],
+                "summary": "List opinion states",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.OpinionStateGetDTO"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "opinion-states"
+                ],
+                "summary": "Create opinion states",
+                "parameters": [
+                    {
+                        "description": "Opinion states to create",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.OpinionStatePostDTO"
+                            }
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "400": {
+                        "description": "Malformed JSON or insert failure"
+                    }
+                }
+            }
+        },
+        "/project": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Get the first project with initial data",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ProjectInitGetDTO"
+                        }
+                    },
+                    "404": {
+                        "description": "Project not found"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Create a project with initial data",
+                "parameters": [
+                    {
+                        "description": "Project and initial data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ProjectInitPostDTO"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "400": {
+                        "description": "Malformed JSON or insert failure"
+                    }
+                }
+            }
+        },
+        "/project/state": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Get project state data",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/dto.ProjectStateGetDTO"
+                        }
+                    },
+                    "404": {
+                        "description": "State not found"
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "projects"
+                ],
+                "summary": "Create project state data",
+                "parameters": [
+                    {
+                        "description": "State data",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/dto.ProjectStatePostDTO"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created"
+                    },
+                    "400": {
+                        "description": "Malformed JSON or insert failure"
                     }
                 }
             }
         },
         "/relation": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "relation-states"
+                ],
+                "summary": "List relation states",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.RelationStateGetDTO"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal server error"
+                    }
+                }
+            },
             "post": {
                 "consumes": [
                     "application/json"
                 ],
                 "tags": [
-                    "relations"
+                    "relation-states"
                 ],
-                "summary": "Create a relation",
+                "summary": "Create relation states",
                 "parameters": [
                     {
-                        "description": "Relation to create",
+                        "description": "Relation states to create",
                         "name": "request",
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/dto.RelationCreate"
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/definitions/dto.RelationStatePostDTO"
+                            }
                         }
                     }
                 ],
@@ -326,479 +519,73 @@ const docTemplate = `{
                         "description": "Created"
                     },
                     "400": {
-                        "description": "Malformed JSON"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            }
-        },
-        "/relation/{id}": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "relations"
-                ],
-                "summary": "Get a relation by ID",
-                "parameters": [
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Relation ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/dto.RelationResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid ID"
-                    },
-                    "404": {
-                        "description": "Relation not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            },
-            "delete": {
-                "tags": [
-                    "relations"
-                ],
-                "summary": "Delete a relation",
-                "parameters": [
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Relation ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "description": "Invalid ID"
-                    },
-                    "404": {
-                        "description": "Relation not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            },
-            "patch": {
-                "consumes": [
-                    "application/json"
-                ],
-                "tags": [
-                    "relations"
-                ],
-                "summary": "Partially update a relation",
-                "parameters": [
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Relation ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Fields to update",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.RelationUpdate"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "description": "Invalid ID or malformed JSON"
-                    },
-                    "404": {
-                        "description": "Relation not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            }
-        },
-        "/space": {
-            "post": {
-                "consumes": [
-                    "application/json"
-                ],
-                "tags": [
-                    "spaces"
-                ],
-                "summary": "Create a space",
-                "parameters": [
-                    {
-                        "description": "Space to create",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.SpaceCreate"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created"
-                    },
-                    "400": {
-                        "description": "Malformed JSON"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            }
-        },
-        "/space/{id}": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "spaces"
-                ],
-                "summary": "Get a space by ID",
-                "parameters": [
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Space ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/dto.SpaceResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid ID"
-                    },
-                    "404": {
-                        "description": "Space not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            },
-            "delete": {
-                "tags": [
-                    "spaces"
-                ],
-                "summary": "Delete a space",
-                "parameters": [
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Space ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "description": "Invalid ID"
-                    },
-                    "404": {
-                        "description": "Space not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
-                    }
-                }
-            },
-            "patch": {
-                "consumes": [
-                    "application/json"
-                ],
-                "tags": [
-                    "spaces"
-                ],
-                "summary": "Partially update a space",
-                "parameters": [
-                    {
-                        "minimum": 1,
-                        "type": "integer",
-                        "description": "Space ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Fields to update",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/dto.SpaceUpdate"
-                        }
-                    }
-                ],
-                "responses": {
-                    "204": {
-                        "description": "No Content"
-                    },
-                    "400": {
-                        "description": "Invalid ID or malformed JSON"
-                    },
-                    "404": {
-                        "description": "Space not found"
-                    },
-                    "500": {
-                        "description": "Internal server error"
+                        "description": "Malformed JSON or insert failure"
                     }
                 }
             }
         }
     },
     "definitions": {
-        "dto.AgentCreate": {
+        "dto.AgentGetDTO": {
             "type": "object",
             "properties": {
-                "confidence": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
-                },
-                "name": {
-                    "type": "string"
-                },
-                "opinions": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
-                },
-                "startPos": {
-                    "type": "integer"
-                },
-                "susceptibility": {
-                    "type": "integer"
-                },
-                "willingness": {
-                    "type": "integer"
-                }
-            }
-        },
-        "dto.AgentResponse": {
-            "type": "object",
-            "properties": {
-                "confidence": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
-                },
                 "id": {
                     "type": "integer"
                 },
                 "name": {
                     "type": "string"
                 },
-                "opinions": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
-                },
-                "startPos": {
-                    "type": "integer"
-                },
                 "susceptibility": {
-                    "type": "integer"
+                    "type": "number"
                 },
                 "willingness": {
-                    "type": "integer"
+                    "type": "number"
                 }
             }
         },
-        "dto.AgentUpdate": {
+        "dto.AgentPostDTO": {
             "type": "object",
             "properties": {
-                "confidence": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
+                "id": {
+                    "type": "integer"
                 },
                 "name": {
                     "type": "string"
                 },
-                "opinions": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
-                },
-                "startPos": {
-                    "type": "integer"
-                },
                 "susceptibility": {
-                    "type": "integer"
+                    "type": "number"
                 },
                 "willingness": {
-                    "type": "integer"
+                    "type": "number"
                 }
             }
         },
-        "dto.FrameCreate": {
+        "dto.EventGetDTO": {
             "type": "object",
             "properties": {
-                "agent": {
-                    "type": "integer"
-                },
-                "frame": {
-                    "type": "integer"
-                },
-                "interaction": {
-                    "type": "integer"
-                },
-                "space": {
-                    "type": "integer"
-                }
-            }
-        },
-        "dto.FrameResponse": {
-            "type": "object",
-            "properties": {
-                "agent": {
-                    "type": "integer"
-                },
-                "frame": {
-                    "type": "integer"
-                },
                 "id": {
                     "type": "integer"
                 },
-                "interaction": {
-                    "type": "integer"
+                "layer": {
+                    "type": "string"
                 },
-                "space": {
-                    "type": "integer"
+                "status": {
+                    "type": "string"
                 }
             }
         },
-        "dto.FrameUpdate": {
+        "dto.EventPostDTO": {
             "type": "object",
             "properties": {
-                "agent": {
-                    "type": "integer"
+                "layer": {
+                    "type": "string"
                 },
-                "frame": {
-                    "type": "integer"
-                },
-                "interaction": {
-                    "type": "integer"
-                },
-                "space": {
-                    "type": "integer"
+                "status": {
+                    "type": "string"
                 }
             }
         },
-        "dto.RelationCreate": {
-            "type": "object",
-            "properties": {
-                "familiarity": {
-                    "type": "integer"
-                },
-                "judgment": {
-                    "type": "integer"
-                },
-                "observee": {
-                    "type": "integer"
-                },
-                "observer": {
-                    "type": "integer"
-                }
-            }
-        },
-        "dto.RelationResponse": {
-            "type": "object",
-            "properties": {
-                "familiarity": {
-                    "type": "integer"
-                },
-                "id": {
-                    "type": "integer"
-                },
-                "judgment": {
-                    "type": "integer"
-                },
-                "observee": {
-                    "type": "integer"
-                },
-                "observer": {
-                    "type": "integer"
-                }
-            }
-        },
-        "dto.RelationUpdate": {
-            "type": "object",
-            "properties": {
-                "familiarity": {
-                    "type": "integer"
-                },
-                "judgment": {
-                    "type": "integer"
-                },
-                "observee": {
-                    "type": "integer"
-                },
-                "observer": {
-                    "type": "integer"
-                }
-            }
-        },
-        "dto.SpaceCreate": {
-            "type": "object",
-            "properties": {
-                "links": {
-                    "type": "array",
-                    "items": {
-                        "type": "integer"
-                    }
-                }
-            }
-        },
-        "dto.SpaceResponse": {
+        "dto.LocationGetDTO": {
             "type": "object",
             "properties": {
                 "id": {
@@ -812,14 +599,278 @@ const docTemplate = `{
                 }
             }
         },
-        "dto.SpaceUpdate": {
+        "dto.LocationPostDTO": {
             "type": "object",
             "properties": {
+                "id": {
+                    "type": "integer"
+                },
                 "links": {
                     "type": "array",
                     "items": {
                         "type": "integer"
                     }
+                }
+            }
+        },
+        "dto.LocationStateGetDTO": {
+            "type": "object",
+            "properties": {
+                "agent_id": {
+                    "type": "integer"
+                },
+                "frame": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "location_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.LocationStatePostDTO": {
+            "type": "object",
+            "properties": {
+                "agent_id": {
+                    "type": "integer"
+                },
+                "frame": {
+                    "type": "integer"
+                },
+                "location_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.OpinionGetDTO": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "topic": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.OpinionPostDTO": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "topic": {
+                    "type": "string"
+                }
+            }
+        },
+        "dto.OpinionStateGetDTO": {
+            "type": "object",
+            "properties": {
+                "agent_id": {
+                    "type": "integer"
+                },
+                "confidence": {
+                    "type": "number"
+                },
+                "frame": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "opinion_id": {
+                    "type": "integer"
+                },
+                "value": {
+                    "type": "number"
+                }
+            }
+        },
+        "dto.OpinionStatePostDTO": {
+            "type": "object",
+            "properties": {
+                "agent_id": {
+                    "type": "integer"
+                },
+                "confidence": {
+                    "type": "number"
+                },
+                "frame": {
+                    "type": "integer"
+                },
+                "opinion_id": {
+                    "type": "integer"
+                },
+                "value": {
+                    "type": "number"
+                }
+            }
+        },
+        "dto.ProjectInitGetDTO": {
+            "type": "object",
+            "properties": {
+                "agents": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AgentGetDTO"
+                    }
+                },
+                "locations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LocationGetDTO"
+                    }
+                },
+                "max_frames": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "opinions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.OpinionGetDTO"
+                    }
+                },
+                "relations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.RelationStateGetDTO"
+                    }
+                },
+                "seed": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.ProjectInitPostDTO": {
+            "type": "object",
+            "properties": {
+                "agents": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.AgentPostDTO"
+                    }
+                },
+                "locations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LocationPostDTO"
+                    }
+                },
+                "max_frames": {
+                    "type": "integer"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "opinions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.OpinionPostDTO"
+                    }
+                },
+                "relations": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.RelationStatePostDTO"
+                    }
+                },
+                "seed": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.ProjectStateGetDTO": {
+            "type": "object",
+            "properties": {
+                "location_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LocationStateGetDTO"
+                    }
+                },
+                "opinion_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.OpinionStateGetDTO"
+                    }
+                },
+                "relation_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.RelationStateGetDTO"
+                    }
+                }
+            }
+        },
+        "dto.ProjectStatePostDTO": {
+            "type": "object",
+            "properties": {
+                "location_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LocationStatePostDTO"
+                    }
+                },
+                "opinion_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.OpinionStatePostDTO"
+                    }
+                },
+                "relation_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.RelationStatePostDTO"
+                    }
+                }
+            }
+        },
+        "dto.RelationStateGetDTO": {
+            "type": "object",
+            "properties": {
+                "familiarity": {
+                    "type": "number"
+                },
+                "frame": {
+                    "type": "integer"
+                },
+                "id": {
+                    "type": "integer"
+                },
+                "judgement": {
+                    "type": "number"
+                },
+                "observee_id": {
+                    "type": "integer"
+                },
+                "observer_id": {
+                    "type": "integer"
+                }
+            }
+        },
+        "dto.RelationStatePostDTO": {
+            "type": "object",
+            "properties": {
+                "familiarity": {
+                    "type": "number"
+                },
+                "frame": {
+                    "type": "integer"
+                },
+                "judgement": {
+                    "type": "number"
+                },
+                "observee_id": {
+                    "type": "integer"
+                },
+                "observer_id": {
+                    "type": "integer"
                 }
             }
         }
@@ -833,7 +884,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{"http"},
 	Title:            "GPT Backend API",
-	Description:      "HTTP API for agents, frames, relations, and spaces.",
+	Description:      "HTTP API for projects, agents, locations, opinions, states, and events.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

@@ -17,62 +17,56 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-type handlerSet struct {
-	create http.HandlerFunc
-	update http.HandlerFunc
-	get    http.HandlerFunc
-	delete http.HandlerFunc
-}
-
-type handlerSuite struct {
-	entity      any
-	newHandlers func(*gorm.DB) handlerSet
-	createBody  string
-	updateBody  string
-	createdJSON string
-	updatedJSON string
-}
-
 func newHandlerTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
-
 	dsn := fmt.Sprintf("file:%s?mode=memory&cache=shared", strings.ReplaceAll(t.Name(), "/", "_"))
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
+	if err := db.AutoMigrate(
+		&models.Project{},
+		&models.Agent{},
+		&models.Location{},
+		&models.Opinion{},
+		&models.LocationState{},
+		&models.OpinionState{},
+		&models.RelationState{},
+		&models.Event{},
+	); err != nil {
+		t.Fatalf("migrate test database: %v", err)
+	}
 	return db
 }
 
-func performRequest(handler http.HandlerFunc, method, body, id string) *httptest.ResponseRecorder {
+func performHandlerRequest(handler http.HandlerFunc, method, body string, pathValues map[string]string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(method, "/", strings.NewReader(body))
-	if id != "" {
-		request.SetPathValue("id", id)
+	for key, value := range pathValues {
+		request.SetPathValue(key, value)
 	}
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	return response
 }
 
-func assertEmptyResponse(t *testing.T, response *httptest.ResponseRecorder, status int) {
+func assertHandlerEmpty(t *testing.T, response *httptest.ResponseRecorder, status int) {
 	t.Helper()
 	if response.Code != status {
-		t.Fatalf("status = %d, want %d", response.Code, status)
+		t.Fatalf("status = %d, want %d; body = %q", response.Code, status, response.Body.String())
 	}
 	if response.Body.Len() != 0 {
-		t.Fatalf("body = %q, want empty body", response.Body.String())
+		t.Fatalf("body = %q, want empty", response.Body.String())
 	}
 }
 
-func assertJSONResponse(t *testing.T, response *httptest.ResponseRecorder, status int, expected string) {
+func assertHandlerJSON(t *testing.T, response *httptest.ResponseRecorder, expected string) {
 	t.Helper()
-	if response.Code != status {
-		t.Fatalf("status = %d, want %d", response.Code, status)
+	if response.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body = %q", response.Code, http.StatusOK, response.Body.String())
 	}
 	if contentType := response.Header().Get("Content-Type"); contentType != "application/json" {
 		t.Fatalf("Content-Type = %q, want application/json", contentType)
 	}
-
 	var got any
 	if err := json.Unmarshal(response.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode response JSON: %v", err)
@@ -86,114 +80,137 @@ func assertJSONResponse(t *testing.T, response *httptest.ResponseRecorder, statu
 	}
 }
 
-func runHandlerSuite(t *testing.T, suite handlerSuite) {
-	t.Helper()
+func TestCollectionHandlers(t *testing.T) {
+	tests := []struct {
+		name        string
+		newHandlers func(*gorm.DB) (http.HandlerFunc, http.HandlerFunc)
+		postBody    string
+		duplicate   string
+		expected    string
+	}{
+		{
+			name: "agent",
+			newHandlers: func(db *gorm.DB) (http.HandlerFunc, http.HandlerFunc) {
+				h := NewAgentHandler(services.NewAgentService(repositories.NewAgentRepo(db)))
+				return h.CreateHandler, h.GetAllHandler
+			},
+			postBody:  `[{"id":10,"name":"n","susceptibility":0.5,"willingness":0.25}]`,
+			duplicate: `[{"id":10,"name":"dup"}]`,
+			expected:  `[{"id":10,"name":"n","susceptibility":0.5,"willingness":0.25}]`,
+		},
+		{
+			name: "location",
+			newHandlers: func(db *gorm.DB) (http.HandlerFunc, http.HandlerFunc) {
+				h := NewLocationHandler(services.NewLocationService(repositories.NewLocationRepo(db)))
+				return h.CreateHandler, h.GetAllHandler
+			},
+			postBody:  `[{"id":11,"links":[1,2]}]`,
+			duplicate: `[{"id":11,"links":[]}]`,
+			expected:  `[{"id":11,"links":[1,2]}]`,
+		},
+		{
+			name: "opinion",
+			newHandlers: func(db *gorm.DB) (http.HandlerFunc, http.HandlerFunc) {
+				h := NewOpinionHandler(services.NewOpinionService(repositories.NewOpinionRepo(db)))
+				return h.CreateHandler, h.GetAllHandler
+			},
+			postBody:  `[{"id":12,"topic":"topic"}]`,
+			duplicate: `[{"id":12,"topic":"dup"}]`,
+			expected:  `[{"id":12,"topic":"topic"}]`,
+		},
+		{
+			name: "location state",
+			newHandlers: func(db *gorm.DB) (http.HandlerFunc, http.HandlerFunc) {
+				h := NewLocationStateHandler(services.NewLocationStateService(repositories.NewLocationStateRepo(db)))
+				return h.CreateHandler, h.GetAllHandler
+			},
+			postBody:  `[{"agent_id":1,"location_id":2,"frame":3}]`,
+			duplicate: `[{"agent_id":1,"location_id":2,"frame":4}]`,
+			expected:  `[{"id":1,"agent_id":1,"location_id":2,"frame":3}]`,
+		},
+		{
+			name: "opinion state",
+			newHandlers: func(db *gorm.DB) (http.HandlerFunc, http.HandlerFunc) {
+				h := NewOpinionStateHandler(services.NewOpinionStateService(repositories.NewOpinionStateRepo(db)))
+				return h.CreateHandler, h.GetAllHandler
+			},
+			postBody:  `[{"agent_id":1,"opinion_id":2,"value":0.5,"confidence":0.75,"frame":3}]`,
+			duplicate: `[{"agent_id":1,"opinion_id":2}]`,
+			expected:  `[{"id":1,"agent_id":1,"opinion_id":2,"value":0.5,"confidence":0.75,"frame":3}]`,
+		},
+		{
+			name: "relation state",
+			newHandlers: func(db *gorm.DB) (http.HandlerFunc, http.HandlerFunc) {
+				h := NewRelationStateHandler(services.NewRelationStateService(repositories.NewRelationStateRepo(db)))
+				return h.CreateHandler, h.GetAllHandler
+			},
+			postBody:  `[{"observer_id":1,"observee_id":2,"frame":3,"familiarity":0.5,"judgement":0.75}]`,
+			duplicate: `[{"observer_id":1,"observee_id":2}]`,
+			expected:  `[{"id":1,"observer_id":1,"observee_id":2,"frame":3,"familiarity":0.5,"judgement":0.75}]`,
+		},
+	}
 
-	t.Run("request validation and missing resources", func(t *testing.T) {
-		db := newHandlerTestDB(t)
-		if err := db.AutoMigrate(suite.entity); err != nil {
-			t.Fatalf("migrate test database: %v", err)
-		}
-		handlers := suite.newHandlers(db)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			db := newHandlerTestDB(t)
+			create, getAll := test.newHandlers(db)
 
-		assertEmptyResponse(t, performRequest(handlers.create, http.MethodPost, "{", ""), http.StatusBadRequest)
-		assertEmptyResponse(t, performRequest(handlers.create, http.MethodPost, suite.createBody+`{}`, ""), http.StatusBadRequest)
-		assertEmptyResponse(t, performRequest(handlers.get, http.MethodGet, "", ""), http.StatusBadRequest)
-		assertEmptyResponse(t, performRequest(handlers.get, http.MethodGet, "", "invalid"), http.StatusBadRequest)
-		assertEmptyResponse(t, performRequest(handlers.get, http.MethodGet, "", "0"), http.StatusBadRequest)
-		assertEmptyResponse(t, performRequest(handlers.get, http.MethodGet, "", "1"), http.StatusNotFound)
-		assertEmptyResponse(t, performRequest(handlers.update, http.MethodPatch, suite.updateBody, ""), http.StatusBadRequest)
-		assertEmptyResponse(t, performRequest(handlers.update, http.MethodPatch, "{", "1"), http.StatusBadRequest)
-		assertEmptyResponse(t, performRequest(handlers.update, http.MethodPatch, suite.updateBody, "1"), http.StatusNotFound)
-		assertEmptyResponse(t, performRequest(handlers.delete, http.MethodDelete, "", "1"), http.StatusNotFound)
-	})
+			assertHandlerJSON(t, performHandlerRequest(getAll, http.MethodGet, "", nil), `[]`)
+			assertHandlerEmpty(t, performHandlerRequest(create, http.MethodPost, "{", nil), http.StatusBadRequest)
+			assertHandlerEmpty(t, performHandlerRequest(create, http.MethodPost, test.postBody+`{}`, nil), http.StatusBadRequest)
+			assertHandlerEmpty(t, performHandlerRequest(create, http.MethodPost, test.postBody, nil), http.StatusCreated)
+			assertHandlerJSON(t, performHandlerRequest(getAll, http.MethodGet, "", nil), test.expected)
 
-	t.Run("CRUD", func(t *testing.T) {
-		db := newHandlerTestDB(t)
-		if err := db.AutoMigrate(suite.entity); err != nil {
-			t.Fatalf("migrate test database: %v", err)
-		}
-		handlers := suite.newHandlers(db)
-
-		assertEmptyResponse(t, performRequest(handlers.create, http.MethodPost, suite.createBody, ""), http.StatusCreated)
-		assertJSONResponse(t, performRequest(handlers.get, http.MethodGet, "", "1"), http.StatusOK, suite.createdJSON)
-		assertEmptyResponse(t, performRequest(handlers.update, http.MethodPatch, suite.updateBody, "1"), http.StatusNoContent)
-		assertJSONResponse(t, performRequest(handlers.get, http.MethodGet, "", "1"), http.StatusOK, suite.updatedJSON)
-		assertEmptyResponse(t, performRequest(handlers.delete, http.MethodDelete, "", "1"), http.StatusNoContent)
-		assertEmptyResponse(t, performRequest(handlers.get, http.MethodGet, "", "1"), http.StatusNotFound)
-	})
-
-	t.Run("service errors", func(t *testing.T) {
-		db := newHandlerTestDB(t)
-		handlers := suite.newHandlers(db)
-
-		assertEmptyResponse(t, performRequest(handlers.create, http.MethodPost, suite.createBody, ""), http.StatusInternalServerError)
-		assertEmptyResponse(t, performRequest(handlers.get, http.MethodGet, "", "1"), http.StatusInternalServerError)
-		assertEmptyResponse(t, performRequest(handlers.update, http.MethodPatch, suite.updateBody, "1"), http.StatusInternalServerError)
-		assertEmptyResponse(t, performRequest(handlers.delete, http.MethodDelete, "", "1"), http.StatusInternalServerError)
-	})
+			if strings.Contains(test.name, "state") {
+				assertHandlerEmpty(t, performHandlerRequest(create, http.MethodPost, test.duplicate, nil), http.StatusCreated)
+			} else {
+				assertHandlerEmpty(t, performHandlerRequest(create, http.MethodPost, test.duplicate, nil), http.StatusBadRequest)
+			}
+		})
+	}
 }
 
-func TestAgentHandlers(t *testing.T) {
-	runHandlerSuite(t, handlerSuite{
-		entity: &models.Agent{},
-		newHandlers: func(db *gorm.DB) handlerSet {
-			repo := repositories.NewAgentRepo(db)
-			service := services.NewAgentService(*repo)
-			handler := NewAgentHandler(*service)
-			return handlerSet{create: handler.CreateHandler, update: handler.UpdateHandler, get: handler.GetOneByIdHandler, delete: handler.DeleteOneByIdHandler}
-		},
-		createBody:  `{"name":"before","startPos":7,"willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
-		updateBody:  `{"name":"after","startPos":0,"willingness":0,"opinions":[7],"confidence":[]}`,
-		createdJSON: `{"id":1,"name":"before","startPos":7,"willingness":1,"susceptibility":2,"opinions":[3,4],"confidence":[5,6]}`,
-		updatedJSON: `{"id":1,"name":"after","startPos":0,"willingness":0,"susceptibility":2,"opinions":[7],"confidence":[]}`,
-	})
+func TestEventHandlers(t *testing.T) {
+	db := newHandlerTestDB(t)
+	h := NewEventHandler(services.NewEventService(repositories.NewEventRepo(db)))
+
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPost, "{", nil), http.StatusBadRequest)
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPost, `{"layer":"layer","status":"first"}`, nil), http.StatusCreated)
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateHandler, http.MethodPost, `{"layer":"layer","status":"second"}`, nil), http.StatusCreated)
+	assertHandlerJSON(t, performHandlerRequest(h.GetByLayerHandler, http.MethodGet, "", map[string]string{"layername": "layer"}), `{"id":1,"layer":"layer","status":"first"}`)
+	assertHandlerEmpty(t, performHandlerRequest(h.GetByLayerHandler, http.MethodGet, "", map[string]string{"layername": "missing"}), http.StatusNotFound)
+	assertHandlerEmpty(t, performHandlerRequest(h.GetByLayerHandler, http.MethodGet, "", map[string]string{"layername": ""}), http.StatusBadRequest)
 }
 
-func TestFrameHandlers(t *testing.T) {
-	runHandlerSuite(t, handlerSuite{
-		entity: &models.Frame{},
-		newHandlers: func(db *gorm.DB) handlerSet {
-			repo := repositories.NewFrameRepo(db)
-			service := services.NewFrameService(*repo)
-			handler := NewFrameHandler(*service)
-			return handlerSet{create: handler.CreateHandler, update: handler.UpdateHandler, get: handler.GetOneByIdHandler, delete: handler.DeleteOneByIdHandler}
-		},
-		createBody:  `{"agent":1,"space":2,"interaction":3,"frame":4}`,
-		updateBody:  `{"agent":5,"interaction":0}`,
-		createdJSON: `{"id":1,"agent":1,"space":2,"interaction":3,"frame":4}`,
-		updatedJSON: `{"id":1,"agent":5,"space":2,"interaction":0,"frame":4}`,
-	})
-}
+func TestProjectHandlers(t *testing.T) {
+	db := newHandlerTestDB(t)
+	h := NewProjectHandler(services.NewProjectService(
+		repositories.NewProjectRepo(db),
+		repositories.NewOpinionRepo(db),
+		repositories.NewLocationRepo(db),
+		repositories.NewAgentRepo(db),
+		repositories.NewRelationStateRepo(db),
+		repositories.NewOpinionStateRepo(db),
+		repositories.NewLocationStateRepo(db),
+	))
 
-func TestRelationHandlers(t *testing.T) {
-	runHandlerSuite(t, handlerSuite{
-		entity: &models.Relation{},
-		newHandlers: func(db *gorm.DB) handlerSet {
-			repo := repositories.NewRelationRepo(db)
-			service := services.NewRelationService(*repo)
-			handler := NewRelationHandler(*service)
-			return handlerSet{create: handler.CreateHandler, update: handler.UpdateHandler, get: handler.GetOneByIdHandler, delete: handler.DeleteOneByIdHandler}
-		},
-		createBody:  `{"observer":1,"observee":2,"familiarity":3,"judgment":4}`,
-		updateBody:  `{"observer":5,"familiarity":0}`,
-		createdJSON: `{"id":1,"observer":1,"observee":2,"familiarity":3,"judgment":4}`,
-		updatedJSON: `{"id":1,"observer":5,"observee":2,"familiarity":0,"judgment":4}`,
-	})
-}
+	assertHandlerEmpty(t, performHandlerRequest(h.GetProjectHandler, http.MethodGet, "", nil), http.StatusNotFound)
+	assertHandlerEmpty(t, performHandlerRequest(h.GetProjectStateHandler, http.MethodGet, "", nil), http.StatusNotFound)
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateProjectHandler, http.MethodPost, "{", nil), http.StatusBadRequest)
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateProjectStateHandler, http.MethodPost, "{", nil), http.StatusBadRequest)
 
-func TestSpaceHandlers(t *testing.T) {
-	runHandlerSuite(t, handlerSuite{
-		entity: &models.Space{},
-		newHandlers: func(db *gorm.DB) handlerSet {
-			repo := repositories.NewSpaceRepo(db)
-			service := services.NewSpaceService(*repo)
-			handler := NewSpaceHandler(*service)
-			return handlerSet{create: handler.CreateHandler, update: handler.UpdateHandler, get: handler.GetOneByIdHandler, delete: handler.DeleteOneByIdHandler}
-		},
-		createBody:  `{"links":[1,2]}`,
-		updateBody:  `{"links":[]}`,
-		createdJSON: `{"id":1,"links":[1,2]}`,
-		updatedJSON: `{"id":1,"links":[]}`,
-	})
+	projectBody := `{"name":"project","seed":7,"max_frames":8,"opinions":[{"id":1,"topic":"topic"}],"locations":[{"id":2,"links":[3]}],"agents":[{"id":4,"name":"observer","susceptibility":0.1,"willingness":0.2},{"id":5,"name":"observee"}],"relations":[{"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateProjectHandler, http.MethodPost, projectBody, nil), http.StatusCreated)
+	assertHandlerJSON(t, performHandlerRequest(h.GetProjectHandler, http.MethodGet, "", nil), `{"name":"project","seed":7,"max_frames":8,"opinions":[{"id":1,"topic":"topic"}],"locations":[{"id":2,"links":[3]}],"agents":[{"id":4,"name":"observer","susceptibility":0.1,"willingness":0.2},{"id":5,"name":"observee","susceptibility":0,"willingness":0}],"relations":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`)
+
+	// The relation state created with the project is already visible in state data.
+	assertHandlerJSON(t, performHandlerRequest(h.GetProjectStateHandler, http.MethodGet, "", nil), `{"relation_states":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}],"opinion_states":[],"location_states":[]}`)
+	stateBody := `{"relation_states":[{"observer_id":4,"observee_id":5,"frame":2}],"opinion_states":[{"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":2}],"location_states":[{"agent_id":4,"location_id":2,"frame":2}]}`
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateProjectStateHandler, http.MethodPost, stateBody, nil), http.StatusCreated)
+	assertHandlerJSON(t, performHandlerRequest(h.GetProjectStateHandler, http.MethodGet, "", nil), `{"relation_states":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4},{"id":2,"observer_id":4,"observee_id":5,"frame":2,"familiarity":0,"judgement":0}],"opinion_states":[{"id":1,"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":2}],"location_states":[{"id":1,"agent_id":4,"location_id":2,"frame":2}]}`)
+
+	badBody := `{"name":"bad","agents":[{"id":9,"name":"dup"},{"id":9,"name":"dup"}]}`
+	assertHandlerEmpty(t, performHandlerRequest(h.CreateProjectHandler, http.MethodPost, badBody, nil), http.StatusBadRequest)
+	// The original project is still the first project; the failed insert was rolled back.
+	assertHandlerJSON(t, performHandlerRequest(h.GetProjectHandler, http.MethodGet, "", nil), `{"name":"project","seed":7,"max_frames":8,"opinions":[{"id":1,"topic":"topic"}],"locations":[{"id":2,"links":[3]}],"agents":[{"id":4,"name":"observer","susceptibility":0.1,"willingness":0.2},{"id":5,"name":"observee","susceptibility":0,"willingness":0}],"relations":[{"id":1,"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4},{"id":2,"observer_id":4,"observee_id":5,"frame":2,"familiarity":0,"judgement":0}]}`)
 }
