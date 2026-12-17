@@ -22,7 +22,6 @@ Run these two commands:
 go build
 
 ./main
-
 ```
 
 #### Docker Compose
