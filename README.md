@@ -6,7 +6,7 @@ GPT-Backend is a Go HTTP API for projects, agents, locations, opinions, states, 
 
 ### Prerequisites
 
-Install [Docker Engine](https://docs.docker.com/engine/install/) with the Docker Compose plugin. Verify that both are available:
+Install [Docker Engine](https://docs.docker.com/engine/install/) with the Docker Compose plugin. On Windows, install [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) and keep it in Linux containers mode. Verify that both are available:
 
 ```sh
 docker version
@@ -87,6 +87,24 @@ curl -i -X POST http://localhost:8080/agent \
 
 curl -i http://localhost:8080/agent
 ```
+
+On Windows, use one of these variants instead. In PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/agent -ContentType 'application/json' -Body '{"name":"Example","startPos":0,"willingness":1,"susceptibility":2,"opinions":[3],"confidence":[4]}'
+
+Invoke-RestMethod http://localhost:8080/agent/1
+```
+
+In `cmd.exe`, keep the command on one line and escape the JSON double quotes:
+
+```bat
+curl -i -X POST http://localhost:8080/agent -H "Content-Type: application/json" -d "{\"name\":\"Example\",\"startPos\":0,\"willingness\":1,\"susceptibility\":2,\"opinions\":[3],\"confidence\":[4]}"
+
+curl -i http://localhost:8080/agent/1
+```
+
+In PowerShell, `curl` can be an alias for `Invoke-WebRequest`, so call `curl.exe` explicitly if you prefer to use cURL there.
 
 ### API documentation
 
