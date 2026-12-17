@@ -546,7 +546,7 @@ const docTemplate = `{
         "dto.AgentPostDTO": {
             "type": "object",
             "properties": {
-                "id": {
+                "agent_id": {
                     "type": "integer"
                 },
                 "name": {
@@ -602,14 +602,14 @@ const docTemplate = `{
         "dto.LocationPostDTO": {
             "type": "object",
             "properties": {
-                "id": {
-                    "type": "integer"
-                },
                 "links": {
                     "type": "array",
                     "items": {
                         "type": "integer"
                     }
+                },
+                "location_id": {
+                    "type": "integer"
                 }
             }
         },
@@ -658,7 +658,7 @@ const docTemplate = `{
         "dto.OpinionPostDTO": {
             "type": "object",
             "properties": {
-                "id": {
+                "opinion_id": {
                     "type": "integer"
                 },
                 "topic": {

@@ -153,7 +153,7 @@ func TestContainerFlow(t *testing.T) {
 	body := request(t, http.MethodGet, "/agent", "", http.StatusOK)
 	assertJSONBody(t, body, `[]`)
 
-	projectBody := `{"name":"project","seed":7,"max_frames":8,"opinions":[{"id":1,"topic":"topic"}],"opinion_states":[{"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"id":2,"links":[3]}],"agents":[{"id":4,"name":"observer"},{"id":5,"name":"observee"}],"relation_states":[{"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`
+	projectBody := `{"name":"project","seed":7,"max_frames":8,"opinions":[{"opinion_id":1,"topic":"topic"}],"opinion_states":[{"agent_id":4,"opinion_id":1,"value":0.5,"confidence":0.6,"frame":1}],"locations":[{"location_id":2,"links":[3]}],"agents":[{"agent_id":4,"name":"observer"},{"agent_id":5,"name":"observee"}],"relation_states":[{"observer_id":4,"observee_id":5,"frame":1,"familiarity":0.3,"judgement":0.4}]}`
 	body = request(t, http.MethodPost, "/project", projectBody, http.StatusCreated)
 	assertEmptyBody(t, body)
 	body = request(t, http.MethodGet, "/project", "", http.StatusOK)
@@ -170,7 +170,7 @@ func TestContainerFlow(t *testing.T) {
 	body = request(t, http.MethodGet, "/event/layer", "", http.StatusOK)
 	assertJSONBody(t, body, `{"id":1,"layer":"layer","status":"ready"}`)
 
-	body = request(t, http.MethodPost, "/agent", `[{"id":6,"name":"extra","susceptibility":0.1,"willingness":0.2}]`, http.StatusCreated)
+	body = request(t, http.MethodPost, "/agent", `[{"agent_id":6,"name":"extra","susceptibility":0.1,"willingness":0.2}]`, http.StatusCreated)
 	assertEmptyBody(t, body)
 	body = request(t, http.MethodGet, "/agent", "", http.StatusOK)
 	assertJSONBody(t, body, `[{"id":4,"name":"observer","susceptibility":0,"willingness":0},{"id":5,"name":"observee","susceptibility":0,"willingness":0},{"id":6,"name":"extra","susceptibility":0.1,"willingness":0.2}]`)
@@ -178,7 +178,7 @@ func TestContainerFlow(t *testing.T) {
 
 func TestContainerValidation(t *testing.T) {
 	request(t, http.MethodPost, "/agent", "{", http.StatusBadRequest)
-	request(t, http.MethodPost, "/agent", `[{"id":4,"name":"duplicate"}]`, http.StatusBadRequest)
+	request(t, http.MethodPost, "/agent", `[{"agent_id":4,"name":"duplicate"}]`, http.StatusBadRequest)
 	request(t, http.MethodGet, "/event/missing", "", http.StatusNotFound)
 	request(t, http.MethodPut, "/agent", "", http.StatusMethodNotAllowed)
 }
