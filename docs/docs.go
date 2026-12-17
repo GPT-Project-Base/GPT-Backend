@@ -730,13 +730,19 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "opinion_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.OpinionStateGetDTO"
+                    }
+                },
                 "opinions": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.OpinionGetDTO"
                     }
                 },
-                "relations": {
+                "relation_states": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.RelationStateGetDTO"
@@ -768,13 +774,19 @@ const docTemplate = `{
                 "name": {
                     "type": "string"
                 },
+                "opinion_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.OpinionStatePostDTO"
+                    }
+                },
                 "opinions": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.OpinionPostDTO"
                     }
                 },
-                "relations": {
+                "relation_states": {
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.RelationStatePostDTO"

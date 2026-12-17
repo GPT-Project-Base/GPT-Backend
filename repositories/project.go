@@ -27,9 +27,10 @@ func (r *ProjectRepo) InsertInit(
 	ctx context.Context,
 	project *models.Project,
 	opinions []*models.Opinion,
+	opinionStates []*models.OpinionState,
 	locations []*models.Location,
 	agents []*models.Agent,
-	relations []*models.RelationState,
+	relationStates []*models.RelationState,
 ) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if len(agents) > 0 {
@@ -47,8 +48,13 @@ func (r *ProjectRepo) InsertInit(
 				return err
 			}
 		}
-		if len(relations) > 0 {
-			if err := tx.Create(relations).Error; err != nil {
+		if len(opinionStates) > 0 {
+			if err := tx.Create(opinionStates).Error; err != nil {
+				return err
+			}
+		}
+		if len(relationStates) > 0 {
+			if err := tx.Create(relationStates).Error; err != nil {
 				return err
 			}
 		}

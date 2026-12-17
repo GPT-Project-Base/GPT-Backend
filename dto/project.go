@@ -3,23 +3,25 @@ package dto
 import "github.com/gpt-backend/models"
 
 type ProjectInitGetDTO struct {
-	Name      string                `json:"name"`
-	Seed      int64                 `json:"seed"`
-	MaxFrames uint                  `json:"max_frames"`
-	Opinions  []OpinionGetDTO       `json:"opinions"`
-	Locations []LocationGetDTO      `json:"locations"`
-	Agents    []AgentGetDTO         `json:"agents"`
-	Relations []RelationStateGetDTO `json:"relations"`
+	Name           string                `json:"name"`
+	Seed           int64                 `json:"seed"`
+	MaxFrames      uint                  `json:"max_frames"`
+	Opinions       []OpinionGetDTO       `json:"opinions"`
+	OpinionStates  []OpinionStateGetDTO  `json:"opinion_states"`
+	Locations      []LocationGetDTO      `json:"locations"`
+	Agents         []AgentGetDTO         `json:"agents"`
+	RelationStates []RelationStateGetDTO `json:"relation_states"`
 }
 
 type ProjectInitPostDTO struct {
-	Name      string                 `json:"name"`
-	Seed      int64                  `json:"seed"`
-	MaxFrames uint                   `json:"max_frames"`
-	Opinions  []OpinionPostDTO       `json:"opinions"`
-	Locations []LocationPostDTO      `json:"locations"`
-	Agents    []AgentPostDTO         `json:"agents"`
-	Relations []RelationStatePostDTO `json:"relations"`
+	Name           string                 `json:"name"`
+	Seed           int64                  `json:"seed"`
+	MaxFrames      uint                   `json:"max_frames"`
+	Opinions       []OpinionPostDTO       `json:"opinions"`
+	OpinionStates  []OpinionStatePostDTO  `json:"opinion_states"`
+	Locations      []LocationPostDTO      `json:"locations"`
+	Agents         []AgentPostDTO         `json:"agents"`
+	RelationStates []RelationStatePostDTO `json:"relation_states"`
 }
 
 type ProjectStateGetDTO struct {
@@ -37,24 +39,27 @@ type ProjectStatePostDTO struct {
 func NewProjectInitGetDTO(
 	project *models.Project,
 	opinions []models.Opinion,
+	opinionStates []models.OpinionState,
 	locations []models.Location,
 	agents []models.Agent,
-	relations []models.RelationState,
+	relationStates []models.RelationState,
 ) *ProjectInitGetDTO {
 	return &ProjectInitGetDTO{
-		Name:      project.Name,
-		Seed:      project.Seed,
-		MaxFrames: project.MaxFrames,
-		Opinions:  NewOpinionGetDTOs(opinions),
-		Locations: NewLocationGetDTOs(locations),
-		Agents:    NewAgentGetDTOs(agents),
-		Relations: NewRelationStateGetDTOs(relations),
+		Name:           project.Name,
+		Seed:           project.Seed,
+		MaxFrames:      project.MaxFrames,
+		Opinions:       NewOpinionGetDTOs(opinions),
+		OpinionStates:  NewOpinionStateGetDTOs(opinionStates),
+		Locations:      NewLocationGetDTOs(locations),
+		Agents:         NewAgentGetDTOs(agents),
+		RelationStates: NewRelationStateGetDTOs(relationStates),
 	}
 }
 
 func (d ProjectInitPostDTO) ToModels() (
 	*models.Project,
 	[]*models.Opinion,
+	[]*models.OpinionState,
 	[]*models.Location,
 	[]*models.Agent,
 	[]*models.RelationState,
@@ -68,6 +73,10 @@ func (d ProjectInitPostDTO) ToModels() (
 	for _, item := range d.Opinions {
 		opinions = append(opinions, item.ToModel())
 	}
+	opinionStates := make([]*models.OpinionState, 0, len(d.OpinionStates))
+	for _, item := range d.OpinionStates {
+		opinionStates = append(opinionStates, item.ToModel())
+	}
 	locations := make([]*models.Location, 0, len(d.Locations))
 	for _, item := range d.Locations {
 		locations = append(locations, item.ToModel())
@@ -76,11 +85,11 @@ func (d ProjectInitPostDTO) ToModels() (
 	for _, item := range d.Agents {
 		agents = append(agents, item.ToModel())
 	}
-	relations := make([]*models.RelationState, 0, len(d.Relations))
-	for _, item := range d.Relations {
-		relations = append(relations, item.ToModel())
+	relationStates := make([]*models.RelationState, 0, len(d.RelationStates))
+	for _, item := range d.RelationStates {
+		relationStates = append(relationStates, item.ToModel())
 	}
-	return project, opinions, locations, agents, relations
+	return project, opinions, opinionStates, locations, agents, relationStates
 }
 
 func NewProjectStateGetDTO(

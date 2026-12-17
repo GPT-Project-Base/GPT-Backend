@@ -29,8 +29,8 @@ func (h *ProjectHandler) CreateProjectHandler(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	project, opinions, locations, agents, relations := request.ToModels()
-	if err := h.service.CreateInit(r.Context(), project, opinions, locations, agents, relations); err != nil {
+	project, opinions, opinionStates, locations, agents, relationStates := request.ToModels()
+	if err := h.service.CreateInit(r.Context(), project, opinions, opinionStates, locations, agents, relationStates); err != nil {
 		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
@@ -54,9 +54,10 @@ func (h *ProjectHandler) GetProjectHandler(w http.ResponseWriter, r *http.Reques
 	dtoValue := dto.NewProjectInitGetDTO(
 		initData.Project,
 		initData.Opinions,
+		initData.OpinionStates,
 		initData.Locations,
 		initData.Agents,
-		initData.Relations,
+		initData.RelationStates,
 	)
 	writeJSON(w, http.StatusOK, dtoValue)
 }
