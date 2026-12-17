@@ -71,7 +71,7 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 ## DTOs and models
 
 - Keep transport DTOs separate from GORM models. Use explicit snake_case JSON field names and convert between DTOs and models in `dto`.
-- DTO names follow `<Model>GetDTO` and `<Model>PostDTO`; Project DTOs are `ProjectInitGetDTO`, `ProjectInitPostDTO`, `ProjectStateGetDTO`, and `ProjectStatePostDTO`. Project DTOs have no `id`. `ProjectInitGetDTO` and `ProjectInitPostDTO` expose relation states as `relation_states` and include `opinion_states`; `ProjectStateGetDTO` and `ProjectStatePostDTO` use `relation_states`, `opinion_states`, and `location_states`.
+- DTO names follow `<Model>GetDTO` and `<Model>PostDTO`; Project DTOs are `ProjectInitGetDTO`, `ProjectInitPostDTO`, `ProjectStateGetDTO`, and `ProjectStatePostDTO`. Project DTOs have no `id`. `ProjectInitGetDTO` and `ProjectInitPostDTO` include `opinion_states`, `location_states`, and `relation_states`; `ProjectStateGetDTO` and `ProjectStatePostDTO` use `relation_states`, `opinion_states`, and `location_states`.
 - GET DTOs include `id` and no other `gorm.Model` fields. POST DTOs have no `gorm.Model` fields, except `AgentPostDTO`, `LocationPostDTO`, and `OpinionPostDTO`, which include an `id` field inserted as supplied.
 - All foreign-key fields in DTOs are snake_case IDs such as `agent_id`, `location_id`, `opinion_id`, `observer_id`, and `observee_id`.
 - Models inherit `gorm.Model` and expose snake_case JSON tags on domain fields. Models use GORM associations for foreign keys. Explicit foreign-key ID fields (for example, `AgentID uint json:"-"`) back those associations and are hidden from model JSON.

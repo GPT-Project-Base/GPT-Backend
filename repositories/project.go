@@ -29,6 +29,7 @@ func (r *ProjectRepo) InsertInit(
 	opinions []*models.Opinion,
 	opinionStates []*models.OpinionState,
 	locations []*models.Location,
+	locationStates []*models.LocationState,
 	agents []*models.Agent,
 	relationStates []*models.RelationState,
 ) error {
@@ -40,6 +41,11 @@ func (r *ProjectRepo) InsertInit(
 		}
 		if len(locations) > 0 {
 			if err := tx.Create(locations).Error; err != nil {
+				return err
+			}
+		}
+		if len(locationStates) > 0 {
+			if err := tx.Create(locationStates).Error; err != nil {
 				return err
 			}
 		}

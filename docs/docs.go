@@ -718,6 +718,12 @@ const docTemplate = `{
                         "$ref": "#/definitions/dto.AgentGetDTO"
                     }
                 },
+                "location_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LocationStateGetDTO"
+                    }
+                },
                 "locations": {
                     "type": "array",
                     "items": {
@@ -760,6 +766,12 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/dto.AgentPostDTO"
+                    }
+                },
+                "location_states": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/dto.LocationStatePostDTO"
                     }
                 },
                 "locations": {
