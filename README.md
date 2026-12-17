@@ -116,6 +116,8 @@ http://localhost:8086/swagger/index.html
 
 The generated OpenAPI 2.0 JSON document is available at `http://localhost:8086/swagger/doc.json`.
 
+Swagger UI runs on port `8086` while the API runs on port `8080`. The API sends permissive CORS headers (`Access-Control-Allow-Origin: *`) and answers `OPTIONS` preflight requests, so the interactive "Try it out" requests from Swagger UI work across origins.
+
 After changing handler annotations or DTO schemas, regenerate the files under `docs/` with:
 
 ```sh

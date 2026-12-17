@@ -8,6 +8,49 @@ import (
 	"testing"
 )
 
+func TestAPIServerCORS(t *testing.T) {
+	server := NewServer(nil)
+
+	t.Run("simple request", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodGet, "/agent", nil)
+		request.Header.Set("Origin", "http://localhost:8086")
+		response := httptest.NewRecorder()
+		server.Handler.ServeHTTP(response, request)
+
+		if response.Code != http.StatusOK {
+			t.Fatalf("status = %d, want %d; body = %q", response.Code, http.StatusOK, response.Body.String())
+		}
+		if got := response.Header().Get("Access-Control-Allow-Origin"); got != "*" {
+			t.Fatalf("Access-Control-Allow-Origin = %q, want *", got)
+		}
+	})
+
+	t.Run("preflight request", func(t *testing.T) {
+		request := httptest.NewRequest(http.MethodOptions, "/agent", nil)
+		request.Header.Set("Origin", "http://localhost:8086")
+		request.Header.Set("Access-Control-Request-Method", http.MethodPost)
+		request.Header.Set("Access-Control-Request-Headers", "Content-Type")
+		response := httptest.NewRecorder()
+		server.Handler.ServeHTTP(response, request)
+
+		if response.Code != http.StatusNoContent {
+			t.Fatalf("status = %d, want %d", response.Code, http.StatusNoContent)
+		}
+		if response.Body.Len() != 0 {
+			t.Fatalf("body = %q, want empty", response.Body.String())
+		}
+		if got := response.Header().Get("Access-Control-Allow-Origin"); got != "*" {
+			t.Fatalf("Access-Control-Allow-Origin = %q, want *", got)
+		}
+		if got := response.Header().Get("Access-Control-Allow-Methods"); !strings.Contains(got, http.MethodPost) {
+			t.Fatalf("Access-Control-Allow-Methods = %q, want POST", got)
+		}
+		if got := response.Header().Get("Access-Control-Allow-Headers"); !strings.Contains(got, "Content-Type") {
+			t.Fatalf("Access-Control-Allow-Headers = %q, want Content-Type", got)
+		}
+	})
+}
+
 func TestSwaggerServer(t *testing.T) {
 	server := NewSwaggerServer()
 	if server.Addr != ":8086" {
