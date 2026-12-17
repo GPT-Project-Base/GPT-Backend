@@ -2,35 +2,34 @@ package dto
 
 import "github.com/gpt-backend/models"
 
-type OpinionCreate struct {
-	Topic string `json:"topic"`
-}
-
-// OpinionUpdate uses a pointer to distinguish an omitted field from an explicit empty string.
-type OpinionUpdate struct {
-	Topic *string `json:"topic"`
-}
-
-type OpinionResponse struct {
+type OpinionPostDTO struct {
 	ID    uint   `json:"id"`
 	Topic string `json:"topic"`
 }
 
-func (o OpinionCreate) ToModel() *models.Opinion {
+type OpinionGetDTO struct {
+	ID    uint   `json:"id"`
+	Topic string `json:"topic"`
+}
+
+func (d OpinionPostDTO) ToModel() *models.Opinion {
 	return &models.Opinion{
-		Topic: o.Topic,
+		Model: gormModel(d.ID),
+		Topic: d.Topic,
 	}
 }
 
-func (o OpinionUpdate) ApplyToModel(opinion *models.Opinion) {
-	if o.Topic != nil {
-		opinion.Topic = *o.Topic
-	}
-}
-
-func NewOpinionResponse(opinion *models.Opinion) *OpinionResponse {
-	return &OpinionResponse{
+func NewOpinionGetDTO(opinion *models.Opinion) OpinionGetDTO {
+	return OpinionGetDTO{
 		ID:    opinion.ID,
 		Topic: opinion.Topic,
 	}
+}
+
+func NewOpinionGetDTOs(opinions []models.Opinion) []OpinionGetDTO {
+	result := make([]OpinionGetDTO, 0, len(opinions))
+	for i := range opinions {
+		result = append(result, NewOpinionGetDTO(&opinions[i]))
+	}
+	return result
 }

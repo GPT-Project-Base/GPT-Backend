@@ -7,8 +7,6 @@ import (
 )
 
 func RegisterOpinionMux(mux *http.ServeMux, handler *handlers.OpinionHandler) {
-	mux.HandleFunc("GET /opinion/{id}", handler.GetOneByIdHandler)
 	mux.HandleFunc("POST /opinion", handler.CreateHandler)
-	mux.HandleFunc("PATCH /opinion/{id}", handler.UpdateHandler)
-	mux.HandleFunc("DELETE /opinion/{id}", handler.DeleteOneByIdHandler)
+	mux.HandleFunc("GET /opinion", handler.GetAllHandler)
 }

@@ -1,6 +1,8 @@
 package repositories
 
 import (
+	"context"
+
 	"github.com/gpt-backend/models"
 	"gorm.io/gorm"
 )
@@ -9,35 +11,19 @@ type AgentRepo struct {
 	db *gorm.DB
 }
 
-func (r *AgentRepo) InsertOne(agent *models.Agent) error {
-	return r.db.Create(agent).Error
-}
-
-// InsertAgent is retained for compatibility.
-// Deprecated: use InsertOne.
-func (r *AgentRepo) InsertAgent(agent *models.Agent) error {
-	return r.InsertOne(agent)
-}
-
-func (r *AgentRepo) UpdateOne(agent *models.Agent) error {
-	return r.db.Save(agent).Error
-}
-
-func (r *AgentRepo) DeleteOneById(id uint) error {
-	return r.db.Delete(&models.Agent{}, id).Error
-}
-
-func (r *AgentRepo) GetOneById(id uint) (*models.Agent, error) {
-	var agent models.Agent
-	if err := r.db.First(&agent, id).Error; err != nil {
-		return nil, err
-	}
-
-	return &agent, nil
-}
-
 func NewAgentRepo(db *gorm.DB) *AgentRepo {
-	return &AgentRepo{
-		db: db,
+	return &AgentRepo{db: db}
+}
+
+func (r *AgentRepo) InsertMany(ctx context.Context, agents []*models.Agent) error {
+	if len(agents) == 0 {
+		return nil
 	}
+	return r.db.WithContext(ctx).Create(agents).Error
+}
+
+func (r *AgentRepo) GetAll(ctx context.Context) ([]models.Agent, error) {
+	var agents []models.Agent
+	err := r.db.WithContext(ctx).Order("id ASC").Find(&agents).Error
+	return agents, err
 }

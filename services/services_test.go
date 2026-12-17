@@ -1,9 +1,9 @@
 package services
 
 import (
+	"context"
 	"errors"
 	"fmt"
-	"reflect"
 	"strings"
 	"testing"
 
@@ -11,233 +11,157 @@ import (
 	"github.com/gpt-backend/models"
 	"github.com/gpt-backend/repositories"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
-type serviceCRUDSuite[T any] struct {
-	model         *T
-	id            func(*T) uint
-	create        func(*T) error
-	update        func(*T) error
-	delete        func(uint) error
-	get           func(uint) (*T, error)
-	mutate        func(*T)
-	assertCreated func(*testing.T, *T)
-	assertUpdated func(*testing.T, *T)
-}
-
-func runServiceCRUDSuite[T any](t *testing.T, suite serviceCRUDSuite[T]) {
+func newServiceTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
-
-	if err := suite.create(suite.model); err != nil {
-		t.Fatalf("create model: %v", err)
-	}
-	id := suite.id(suite.model)
-	if id == 0 {
-		t.Fatal("create model: ID was not populated")
-	}
-
-	got, err := suite.get(id)
-	if err != nil {
-		t.Fatalf("get model: %v", err)
-	}
-	suite.assertCreated(t, got)
-
-	suite.mutate(suite.model)
-	if err := suite.update(suite.model); err != nil {
-		t.Fatalf("update model: %v", err)
-	}
-	got, err = suite.get(id)
-	if err != nil {
-		t.Fatalf("get updated model: %v", err)
-	}
-	suite.assertUpdated(t, got)
-
-	if err := suite.delete(id); err != nil {
-		t.Fatalf("delete model: %v", err)
-	}
-	if _, err := suite.get(id); !errors.Is(err, gorm.ErrRecordNotFound) {
-		t.Fatalf("get deleted model error = %v, want gorm.ErrRecordNotFound", err)
-	}
-}
-
-func newServiceTestDB(t *testing.T, entities ...any) *gorm.DB {
-	t.Helper()
-
 	dsn := fmt.Sprintf("file:%s?mode=memory&cache=shared", strings.ReplaceAll(t.Name(), "/", "_"))
-	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
 		t.Fatalf("open test database: %v", err)
 	}
-	if err := db.AutoMigrate(entities...); err != nil {
+	if err := db.AutoMigrate(
+		&models.Project{},
+		&models.Agent{},
+		&models.Location{},
+		&models.Opinion{},
+		&models.LocationState{},
+		&models.OpinionState{},
+		&models.RelationState{},
+		&models.Event{},
+	); err != nil {
 		t.Fatalf("migrate test database: %v", err)
 	}
-
 	return db
 }
 
-func TestAgentServiceCRUD(t *testing.T) {
-	db := newServiceTestDB(t, &models.Agent{})
-	repo := repositories.NewAgentRepo(db)
-	service := NewAgentService(*repo)
+func TestSimpleServices(t *testing.T) {
+	ctx := context.Background()
+	db := newServiceTestDB(t)
 
-	runServiceCRUDSuite(t, serviceCRUDSuite[models.Agent]{
-		model: &models.Agent{
-			Name:           "before",
-			StartPos:       7,
-			Willingness:    1,
-			Susceptibility: 2,
-			Opinions:       []uint{3, 4},
-			Confidence:     []uint{5, 6},
-		},
-		id:     func(agent *models.Agent) uint { return agent.ID },
-		create: service.CreateOne,
-		update: service.UpdateOne,
-		delete: service.DeleteOneById,
-		get:    service.GetOneById,
-		mutate: func(agent *models.Agent) {
-			agent.Name = "after"
-			agent.StartPos = 0
-			agent.Willingness = 0
-			agent.Opinions = []uint{7}
-			agent.Confidence = []uint{}
-		},
-		assertCreated: func(t *testing.T, agent *models.Agent) {
-			t.Helper()
-			if agent.Name != "before" || agent.StartPos != 7 || agent.Willingness != 1 || agent.Susceptibility != 2 || !reflect.DeepEqual(agent.Opinions, []uint{3, 4}) || !reflect.DeepEqual(agent.Confidence, []uint{5, 6}) {
-				t.Fatalf("created agent = %+v", agent)
-			}
-		},
-		assertUpdated: func(t *testing.T, agent *models.Agent) {
-			t.Helper()
-			if agent.Name != "after" || agent.StartPos != 0 || agent.Willingness != 0 || agent.Susceptibility != 2 || !reflect.DeepEqual(agent.Opinions, []uint{7}) || !reflect.DeepEqual(agent.Confidence, []uint{}) {
-				t.Fatalf("updated agent = %+v", agent)
-			}
-		},
-	})
+	agentService := NewAgentService(repositories.NewAgentRepo(db))
+	if err := agentService.CreateMany(ctx, []*models.Agent{{Model: gorm.Model{ID: 1}, Name: "agent"}}); err != nil {
+		t.Fatalf("create agents: %v", err)
+	}
+	agents, err := agentService.GetAll(ctx)
+	if err != nil || len(agents) != 1 || agents[0].Name != "agent" {
+		t.Fatalf("agents = %+v, err = %v", agents, err)
+	}
+
+	locationService := NewLocationService(repositories.NewLocationRepo(db))
+	if err := locationService.CreateMany(ctx, []*models.Location{{Model: gorm.Model{ID: 2}, Links: []uint{1}}}); err != nil {
+		t.Fatalf("create locations: %v", err)
+	}
+	locations, err := locationService.GetAll(ctx)
+	if err != nil || len(locations) != 1 {
+		t.Fatalf("locations = %+v, err = %v", locations, err)
+	}
+
+	opinionService := NewOpinionService(repositories.NewOpinionRepo(db))
+	if err := opinionService.CreateMany(ctx, []*models.Opinion{{Model: gorm.Model{ID: 3}, Topic: "topic"}}); err != nil {
+		t.Fatalf("create opinions: %v", err)
+	}
+	opinions, err := opinionService.GetAll(ctx)
+	if err != nil || len(opinions) != 1 {
+		t.Fatalf("opinions = %+v, err = %v", opinions, err)
+	}
+
+	locationStateService := NewLocationStateService(repositories.NewLocationStateRepo(db))
+	if err := locationStateService.CreateMany(ctx, []*models.LocationState{{AgentID: 1, LocationID: 2, Frame: 1}}); err != nil {
+		t.Fatalf("create location states: %v", err)
+	}
+	locationStates, err := locationStateService.GetAll(ctx)
+	if err != nil || len(locationStates) != 1 {
+		t.Fatalf("location states = %+v, err = %v", locationStates, err)
+	}
+
+	opinionStateService := NewOpinionStateService(repositories.NewOpinionStateRepo(db))
+	if err := opinionStateService.CreateMany(ctx, []*models.OpinionState{{AgentID: 1, OpinionID: 3, Value: 0.5}}); err != nil {
+		t.Fatalf("create opinion states: %v", err)
+	}
+	opinionStates, err := opinionStateService.GetAll(ctx)
+	if err != nil || len(opinionStates) != 1 {
+		t.Fatalf("opinion states = %+v, err = %v", opinionStates, err)
+	}
+
+	relationStateService := NewRelationStateService(repositories.NewRelationStateRepo(db))
+	if err := relationStateService.CreateMany(ctx, []*models.RelationState{{ObserverID: 1, ObserveeID: 1, Judgement: 0.4}}); err != nil {
+		t.Fatalf("create relation states: %v", err)
+	}
+	relationStates, err := relationStateService.GetAll(ctx)
+	if err != nil || len(relationStates) != 1 {
+		t.Fatalf("relation states = %+v, err = %v", relationStates, err)
+	}
 }
 
-func TestFrameServiceCRUD(t *testing.T) {
-	db := newServiceTestDB(t, &models.Frame{})
-	repo := repositories.NewFrameRepo(db)
-	service := NewFrameService(*repo)
+func TestEventService(t *testing.T) {
+	ctx := context.Background()
+	db := newServiceTestDB(t)
+	service := NewEventService(repositories.NewEventRepo(db))
 
-	runServiceCRUDSuite(t, serviceCRUDSuite[models.Frame]{
-		model:  &models.Frame{Agent: 1, Space: 2, Interaction: 3, Frame: 4},
-		id:     func(frame *models.Frame) uint { return frame.ID },
-		create: service.CreateOne,
-		update: service.UpdateOne,
-		delete: service.DeleteOneById,
-		get:    service.GetOneById,
-		mutate: func(frame *models.Frame) {
-			frame.Agent = 5
-			frame.Space = 6
-			frame.Interaction = 0
-			frame.Frame = 8
-		},
-		assertCreated: func(t *testing.T, frame *models.Frame) {
-			t.Helper()
-			if frame.Agent != 1 || frame.Space != 2 || frame.Interaction != 3 || frame.Frame != 4 {
-				t.Fatalf("created frame = %+v", frame)
-			}
-		},
-		assertUpdated: func(t *testing.T, frame *models.Frame) {
-			t.Helper()
-			if frame.Agent != 5 || frame.Space != 6 || frame.Interaction != 0 || frame.Frame != 8 {
-				t.Fatalf("updated frame = %+v", frame)
-			}
-		},
-	})
+	if err := service.CreateOne(ctx, &models.Event{Layer: "layer", Status: "first"}); err != nil {
+		t.Fatalf("create event: %v", err)
+	}
+	event, err := service.GetFirstByLayer(ctx, "layer")
+	if err != nil || event.Status != "first" {
+		t.Fatalf("event = %+v, err = %v", event, err)
+	}
+	if _, err := service.GetFirstByLayer(ctx, "missing"); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("missing event error = %v, want ErrRecordNotFound", err)
+	}
 }
 
-func TestOpinionServiceCRUD(t *testing.T) {
-	db := newServiceTestDB(t, &models.Opinion{})
-	repo := repositories.NewOpinionRepo(db)
-	service := NewOpinionService(*repo)
+func TestProjectService(t *testing.T) {
+	ctx := context.Background()
+	db := newServiceTestDB(t)
+	service := NewProjectService(
+		repositories.NewProjectRepo(db),
+		repositories.NewOpinionRepo(db),
+		repositories.NewLocationRepo(db),
+		repositories.NewAgentRepo(db),
+		repositories.NewRelationStateRepo(db),
+		repositories.NewOpinionStateRepo(db),
+		repositories.NewLocationStateRepo(db),
+	)
 
-	runServiceCRUDSuite(t, serviceCRUDSuite[models.Opinion]{
-		model:  &models.Opinion{Topic: "before"},
-		id:     func(opinion *models.Opinion) uint { return opinion.ID },
-		create: service.CreateOne,
-		update: service.UpdateOne,
-		delete: service.DeleteOneById,
-		get:    service.GetOneById,
-		mutate: func(opinion *models.Opinion) {
-			opinion.Topic = ""
-		},
-		assertCreated: func(t *testing.T, opinion *models.Opinion) {
-			t.Helper()
-			if opinion.Topic != "before" {
-				t.Fatalf("created opinion = %+v", opinion)
-			}
-		},
-		assertUpdated: func(t *testing.T, opinion *models.Opinion) {
-			t.Helper()
-			if opinion.Topic != "" {
-				t.Fatalf("updated opinion = %+v", opinion)
-			}
-		},
-	})
-}
+	if _, err := service.GetInit(ctx); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("empty project error = %v, want ErrRecordNotFound", err)
+	}
+	if _, err := service.GetState(ctx); !errors.Is(err, gorm.ErrRecordNotFound) {
+		t.Fatalf("empty state error = %v, want ErrRecordNotFound", err)
+	}
 
-func TestRelationServiceCRUD(t *testing.T) {
-	db := newServiceTestDB(t, &models.Relation{})
-	repo := repositories.NewRelationRepo(db)
-	service := NewRelationService(*repo)
+	project := &models.Project{Name: "project", Seed: 1, MaxFrames: 2}
+	opinions := []*models.Opinion{{Model: gorm.Model{ID: 3}, Topic: "topic"}}
+	locations := []*models.Location{{Model: gorm.Model{ID: 4}, Links: []uint{1}}}
+	agents := []*models.Agent{{Model: gorm.Model{ID: 5}, Name: "a"}, {Model: gorm.Model{ID: 6}, Name: "b"}}
+	relations := []*models.RelationState{{ObserverID: 5, ObserveeID: 6, Frame: 1}}
+	if err := service.CreateInit(ctx, project, opinions, locations, agents, relations); err != nil {
+		t.Fatalf("create project init: %v", err)
+	}
 
-	runServiceCRUDSuite(t, serviceCRUDSuite[models.Relation]{
-		model:  &models.Relation{Observer: 1, Observee: 2, Familiarity: 3, Judgment: 4},
-		id:     func(relation *models.Relation) uint { return relation.ID },
-		create: service.CreateOne,
-		update: service.UpdateOne,
-		delete: service.DeleteOneById,
-		get:    service.GetOneById,
-		mutate: func(relation *models.Relation) {
-			relation.Observer = 5
-			relation.Observee = 6
-			relation.Familiarity = 0
-			relation.Judgment = 8
-		},
-		assertCreated: func(t *testing.T, relation *models.Relation) {
-			t.Helper()
-			if relation.Observer != 1 || relation.Observee != 2 || relation.Familiarity != 3 || relation.Judgment != 4 {
-				t.Fatalf("created relation = %+v", relation)
-			}
-		},
-		assertUpdated: func(t *testing.T, relation *models.Relation) {
-			t.Helper()
-			if relation.Observer != 5 || relation.Observee != 6 || relation.Familiarity != 0 || relation.Judgment != 8 {
-				t.Fatalf("updated relation = %+v", relation)
-			}
-		},
-	})
-}
+	initData, err := service.GetInit(ctx)
+	if err != nil {
+		t.Fatalf("get project init: %v", err)
+	}
+	if initData.Project.Name != "project" || len(initData.Opinions) != 1 || len(initData.Locations) != 1 || len(initData.Agents) != 2 || len(initData.Relations) != 1 {
+		t.Fatalf("project init = %+v", initData)
+	}
 
-func TestSpaceServiceCRUD(t *testing.T) {
-	db := newServiceTestDB(t, &models.Space{})
-	repo := repositories.NewSpaceRepo(db)
-	service := NewSpaceService(*repo)
-
-	runServiceCRUDSuite(t, serviceCRUDSuite[models.Space]{
-		model:  &models.Space{Links: []uint{1, 2}},
-		id:     func(space *models.Space) uint { return space.ID },
-		create: service.CreateOne,
-		update: service.UpdateOne,
-		delete: service.DeleteOneById,
-		get:    service.GetOneById,
-		mutate: func(space *models.Space) {
-			space.Links = []uint{}
-		},
-		assertCreated: func(t *testing.T, space *models.Space) {
-			t.Helper()
-			if !reflect.DeepEqual(space.Links, []uint{1, 2}) {
-				t.Fatalf("created space = %+v", space)
-			}
-		},
-		assertUpdated: func(t *testing.T, space *models.Space) {
-			t.Helper()
-			if !reflect.DeepEqual(space.Links, []uint{}) {
-				t.Fatalf("updated space = %+v", space)
-			}
-		},
-	})
+	if err := service.CreateState(
+		ctx,
+		[]*models.RelationState{{ObserverID: 5, ObserveeID: 6, Frame: 2}},
+		[]*models.OpinionState{{AgentID: 5, OpinionID: 3, Frame: 2}},
+		[]*models.LocationState{{AgentID: 5, LocationID: 4, Frame: 2}},
+	); err != nil {
+		t.Fatalf("create project state: %v", err)
+	}
+	state, err := service.GetState(ctx)
+	if err != nil {
+		t.Fatalf("get project state: %v", err)
+	}
+	if len(state.Relations) != 2 || len(state.OpinionStates) != 1 || len(state.LocationStates) != 1 {
+		t.Fatalf("project state = %+v", state)
+	}
 }

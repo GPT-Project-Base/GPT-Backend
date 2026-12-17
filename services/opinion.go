@@ -1,32 +1,24 @@
 package services
 
 import (
+	"context"
+
 	"github.com/gpt-backend/models"
 	"github.com/gpt-backend/repositories"
 )
 
 type OpinionService struct {
-	repo repositories.OpinionRepo
+	repo *repositories.OpinionRepo
 }
 
-func (s *OpinionService) CreateOne(opinion *models.Opinion) error {
-	return s.repo.InsertOne(opinion)
+func NewOpinionService(repo *repositories.OpinionRepo) *OpinionService {
+	return &OpinionService{repo: repo}
 }
 
-func (s *OpinionService) UpdateOne(opinion *models.Opinion) error {
-	return s.repo.UpdateOne(opinion)
+func (s *OpinionService) CreateMany(ctx context.Context, opinions []*models.Opinion) error {
+	return s.repo.InsertMany(ctx, opinions)
 }
 
-func (s *OpinionService) DeleteOneById(id uint) error {
-	return s.repo.DeleteOneById(id)
-}
-
-func (s *OpinionService) GetOneById(id uint) (*models.Opinion, error) {
-	return s.repo.GetOneById(id)
-}
-
-func NewOpinionService(r repositories.OpinionRepo) *OpinionService {
-	return &OpinionService{
-		repo: r,
-	}
+func (s *OpinionService) GetAll(ctx context.Context) ([]models.Opinion, error) {
+	return s.repo.GetAll(ctx)
 }

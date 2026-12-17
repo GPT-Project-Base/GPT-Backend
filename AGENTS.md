@@ -2,11 +2,13 @@
 
 ## Project overview
 
-GPT-Backend is an early-stage Go HTTP backend for agents, spaces, frames, opinions, and relations. The module path is `github.com/gpt-backend`. It uses the standard library's `net/http` package, GORM, SQLite through `github.com/glebarez/sqlite`, and Swaggo for OpenAPI documentation and Swagger UI.
+GPT-Backend is a Go HTTP backend for projects, agents, locations, opinions, state records, and events. The module path is `github.com/gpt-backend`. It uses the standard library's `net/http` package, GORM, SQLite through `github.com/glebarez/sqlite`, and Swaggo for OpenAPI documentation and Swagger UI.
 
 The application starts in `main.go`, serves the API on `:8080`, serves Swagger UI on `:8086`, and writes to `main.db` by default. `NewServer`, `NewSwaggerServer`, and `NewMux` in `server.go` construct the HTTP servers and their dependencies. Swagger UI is available at `/swagger/index.html`, with the OpenAPI document at `/swagger/doc.json`. Passing a nil database filename to `database.NewDatabase` selects a shared in-memory SQLite database.
 
-The code is still scaffolding. Repositories and services provide basic CRUD operations for all five models, with CRUD tests beside them. All five model handlers implement create, partial update, get-by-ID, and delete-by-ID behavior. Create returns 201 without a body, update and delete return 204 without a body, and get returns 200 with a response DTO as JSON. All five models are wired into `NewMux`, and `RegisterAgentMux`, `RegisterFrameMux`, `RegisterOpinionMux`, `RegisterRelationMux`, and `RegisterSpaceMux` expose their CRUD routes on the shared HTTP mux. `database.NewDatabase` runs GORM `AutoMigrate` for all five models after opening SQLite. Treat stubs as incomplete rather than evidence of working behavior, and complete the layers needed by each task.
+The API implements the designs in `design/models.md`, `design/endpoints.md`, and `design/dto.md`. Models are `Project`, `Agent`, `Location`, `LocationState`, `Opinion`, `OpinionState`, `RelationState`, and `Event`. Collection endpoints provide batch `POST` insert and `GET` list behavior for agents, locations, location states, opinions, opinion states, and relation states. Events support single create and lookup of the first matching layer. Project endpoints insert/get initial nested data and insert/get state data. Successful POST requests return `201` without a body. Malformed JSON/extra JSON values return `400`. Failed inserts, including failed nested project inserts, roll back the operation and return `400`. Collection GET requests return `200 []` when empty; singular GET requests return `404` when no row matches. Other GET failures return `500`.
+
+`database.NewDatabase` runs GORM `AutoMigrate` for all eight models after opening SQLite. All model handlers are wired explicitly in `NewMux`.
 
 ## Keep this document current
 
@@ -41,17 +43,18 @@ The code is still scaffolding. Repositories and services provide basic CRUD oper
 - `server.go`: API and Swagger HTTP server construction, dependency wiring, routes, and timeouts.
 - `server_test.go`: Swagger UI and OpenAPI document tests, including coverage of every API route and DTO schema.
 - `docs/`: Swaggo-generated OpenAPI JSON, YAML, and Go registration code; regenerate rather than editing manually.
+- `design/`: Source design documents for models, DTOs, endpoints, architecture, and tech stack.
 - `database/`: GORM/SQLite connection setup.
-- `models/`: GORM persistence models for agents, spaces, frames, opinions, and relations.
-- `dto/`: request and response types plus conversions to and from models.
-- `repositories/`: persistence operations backed by `*gorm.DB`.
+- `models/`: GORM persistence models for projects, agents, locations, location states, opinions, opinion states, relation states, and events.
+- `dto/`: request and response DTOs plus conversions to and from models.
+- `repositories/`: GORM persistence operations backed by `*gorm.DB`.
 - `services/`: domain operations between handlers and repositories.
 - `handlers/`: HTTP request decoding, response encoding, validation, and status handling.
 - `routes/`: endpoint registration on `http.ServeMux`.
 - `Dockerfile`: multi-stage static build and unprivileged Alpine runtime.
 - `compose.yaml`: container configuration with a persistent `/data` volume.
 - `.github/workflows/fulltest.yml`: Push-triggered full validation workflow covering formatting, builds, tests, static analysis, and Docker E2E tests.
-- `e2e/container_test.go`: Docker-backed end-to-end tests behind the `e2e` build tag; `TestMain` builds and starts an isolated container before running HTTP CRUD and Swagger document tests.
+- `e2e/container_test.go`: Docker-backed end-to-end tests behind the `e2e` build tag; `TestMain` builds and starts an isolated container before running HTTP API and Swagger document tests.
 
 When adding an entity operation, implement the appropriate DTO, repository, service, handler, and route responsibilities, then wire its dependencies explicitly in `server.go`. Do not introduce package-level mutable dependencies.
 
@@ -60,50 +63,54 @@ When adding an entity operation, implement the appropriate DTO, repository, serv
 - Use the Go version declared in `go.mod`.
 - Follow idiomatic Go and group imports into standard-library and third-party/project sections.
 - Accept dependencies through constructors. Prefer descriptive method names without redundant type names such as `CreateAgentService` on `AgentService`.
-- Pass `context.Context` through request-driven service and repository operations when adding or refactoring them.
+- Pass `context.Context` through request-driven service and repository operations.
 - Return and handle errors at every layer. Do not discard errors from database initialization, GORM operations, JSON encoding, or JSON decoding.
 - Keep dependency additions minimal and update `go.mod` and `go.sum` only with Go module commands.
 - Do not commit environment files, SQLite databases, coverage output, test binaries, or built application binaries.
 
 ## DTOs and models
 
-- Keep transport DTOs separate from GORM models. Use explicit JSON field names and convert between DTOs and models in `dto`.
-- Create DTOs carry values for new records. Update DTOs use pointers so omitted fields can be distinguished from explicit zero values or empty slices; preserve that behavior when extending partial updates.
-- Response DTOs expose the intended HTTP representation rather than returning persistence models by default.
-- Agent records include the unsigned integer `StartPos`, exposed as `startPos` in create, update, and response DTOs. Its update DTO field is a `*uint` so omitted values remain unchanged while explicit zero values are applied.
-- Opinion records include the string `Topic`, exposed as `topic` in create, update, and response DTOs. Its update DTO field is a `*string` so omitted values remain unchanged while explicit empty strings are applied.
-- Be deliberate about slices and relationships. The existing `[]uint` fields on `Agent` and `Space` use GORM's `serializer:json` tag for SQLite persistence; preserve that strategy or deliberately replace it with an association model. New slice and relationship fields also need an explicit persistence strategy.
-- Configure GORM migrations or other schema initialization deliberately. `database.NewDatabase` currently calls `AutoMigrate` for every domain model; do not assume a bare `gorm.Open` elsewhere in the codebase creates tables.
+- Keep transport DTOs separate from GORM models. Use explicit snake_case JSON field names and convert between DTOs and models in `dto`.
+- DTO names follow `<Model>GetDTO` and `<Model>PostDTO`; Project DTOs are `ProjectInitGetDTO`, `ProjectInitPostDTO`, `ProjectStateGetDTO`, and `ProjectStatePostDTO`. Project DTOs have no `id`.
+- GET DTOs include `id` and no other `gorm.Model` fields. POST DTOs have no `gorm.Model` fields, except `AgentPostDTO`, `LocationPostDTO`, and `OpinionPostDTO`, which include an `id` field inserted as supplied.
+- All foreign-key fields in DTOs are snake_case IDs such as `agent_id`, `location_id`, `opinion_id`, `observer_id`, and `observee_id`.
+- Models inherit `gorm.Model` and expose snake_case JSON tags on domain fields. Models use GORM associations for foreign keys. Explicit foreign-key ID fields (for example, `AgentID uint json:"-"`) back those associations and are hidden from model JSON.
+- `Location.Links []uint` uses GORM's `serializer:json` tag for SQLite persistence.
+- Do not return persistence models as HTTP responses; convert them to GET DTOs.
 
 ## Handlers and routes
 
-- Each model handler exposes exported `CreateHandler`, `UpdateHandler`, `GetOneByIdHandler`, and `DeleteOneByIdHandler` methods so the `routes` package can register them. Create and update decode their respective DTOs; update fetches the existing model before applying pointer-based partial updates. Get and delete parse a nonzero unsigned ID with `r.PathValue("id")`, and delete checks existence before deleting.
-- Successful creates return 201, successful updates and deletes return 204, and successful gets return 200 with a response DTO serialized as JSON. Create, update, and delete do not return JSON bodies.
-- Handler helpers reject malformed JSON and extra JSON values with 400, reject missing, invalid, or zero IDs with 400, map `gorm.ErrRecordNotFound` to 404, and map other service or response-encoding failures to 500.
-- Write HTTP handlers with the signature `func(w http.ResponseWriter, r *http.Request)` or an equivalent method signature.
-- Decode JSON request bodies into the appropriate DTO and reject malformed JSON or validation failures with HTTP 400. Avoid accepting multiple JSON values or an unexpectedly large body without a deliberate policy.
+- Collection model handlers expose `CreateHandler` and `GetAllHandler`. Event handlers expose `CreateHandler` and `GetByLayerHandler`. Project handlers expose `CreateProjectHandler`, `GetProjectHandler`, `CreateProjectStateHandler`, and `GetProjectStateHandler`.
+- POST handlers decode the POST DTO, convert to models in the handler, call the service, return `400` on decode or insert failure, and otherwise return `201` with no body.
+- Collection GET handlers return `200` with a JSON DTO slice, using an empty slice for no rows. Singular GET handlers map `gorm.ErrRecordNotFound` to `404`; other service/encoding failures map to `500`. Event lookup reads a non-empty `layername` path value; invalid/missing values return `400`.
+- Handler helpers reject malformed JSON and extra JSON values with `400`.
 - Set JSON response content types, choose explicit status codes, and check encoding errors where possible.
 - Translate service and repository failures into suitable HTTP responses without exposing internal errors or secrets.
 - Keep path parsing, transport validation, and response formatting in handlers. Keep persistence out of handlers.
-- Register routes centrally through the `routes` package and the server dependency-wiring path. Each `Register<Model>Mux` function registers `GET /<model>/{id}`, `POST /<model>`, `PATCH /<model>/{id}`, and `DELETE /<model>/{id}` using singular model path segments (`agent`, `frame`, `opinion`, `relation`, and `space`).
-- Keep Swaggo annotations on every model handler synchronized with its route, DTOs, and status codes. Run `make docs` after changing API annotations or DTO schemas, and commit the regenerated `docs/` files.
+- Register routes centrally through the `routes` package and wire them in `NewMux`:
+  - `GET/POST /project` and `GET/POST /project/state`
+  - `GET/POST /agent`
+  - `GET/POST /location` and `GET/POST /location/state`
+  - `GET/POST /opinion` and `GET/POST /opinion/state`
+  - `GET/POST /relation`
+  - `POST /event` and `GET /event/{layername}`
+- Keep Swaggo annotations on every handler synchronized with its route, DTOs, and status codes. Run `make docs` after changing API annotations or DTO schemas, and commit the regenerated `docs/` files.
 
 ## Services and repositories
 
-- Services own domain behavior and coordinate repository calls. They should accept dependencies, propagate errors, and avoid HTTP-specific concerns.
-- Each model service exposes `CreateOne`, `UpdateOne`, `DeleteOneById`, and `GetOneById`, returning repository outputs and errors directly. Service `CreateOne` currently delegates to repository `InsertOne`; keep this intentional naming difference until the repository creation methods are renamed to `CreateOne`.
-- Repositories own GORM operations and return their errors. Do not ignore `Create`, query, update, delete, or migration errors.
-- Each model repository exposes `InsertOne`, `UpdateOne`, `DeleteOneById`, and `GetOneById`. Insert and update methods accept model pointers and return errors; delete accepts a `uint` ID and returns an error; get returns a model pointer and an error. Updates use GORM `Save`, and deletes honor the soft-delete behavior inherited from `gorm.Model`.
+- Services own domain behavior and coordinate repository calls. They accept dependencies through constructors, propagate errors, and avoid HTTP-specific concerns.
+- Collection services expose `CreateMany` and `GetAll`. `EventService` exposes `CreateOne` and `GetFirstByLayer`. `ProjectService` coordinates project initial-data and state operations; `GetState` returns `gorm.ErrRecordNotFound` when no relation, opinion, or location state rows exist.
+- Repositories own GORM operations and return their errors. Simple collection repositories expose `InsertMany` and `GetAll`, ordered by `id ASC`. `EventRepo` exposes `InsertOne` and `GetFirstByLayer` (lowest `id` for an exact layer match). `ProjectRepo` exposes `GetFirst`, `InsertInit`, and `InsertState`.
+- Project nested inserts use a database transaction and roll back the entire operation if any row fails. Batch inserts rely on GORM create behavior and return the insert error to the service/handler.
 - Use request contexts for database operations and avoid shared mutable repository state beyond the configured database handle.
-- Check existence and affected-row semantics deliberately for read, update, and delete operations so missing records can become appropriate domain or HTTP errors.
 
 ## Testing
 
 - Add meaningful tests with each behavior change and cover both successful operations and failures.
 - Place unit, HTTP, and cross-layer integration tests beside the package they exercise.
-- Use table-driven tests for validation, success, not-found, malformed-input, and propagated-error cases where relevant.
+- Use table-driven tests for validation, success, empty, not-found, malformed-input, rollback, and propagated-error cases where relevant.
 - Test HTTP behavior with `net/http/httptest`, including methods, paths, status codes, content types, and response bodies.
-- Use isolated or shared in-memory SQLite databases for tests, initialize the required schema, and never depend on a developer's `main.db`.
+- Use isolated in-memory SQLite databases for tests, initialize the full schema, and never depend on a developer's `main.db`.
 - Avoid global servers or databases that leak state between tests.
 - Keep Docker-dependent end-to-end tests in `e2e/` behind the `e2e` build tag. The suite must build its own image, use an isolated uniquely named container and dynamic host ports, wait for API and Swagger HTTP readiness, and clean up Docker resources.
 

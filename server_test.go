@@ -51,16 +51,16 @@ func TestSwaggerServer(t *testing.T) {
 		}
 
 		expectedPaths := map[string][]string{
-			"/agent":         {http.MethodPost},
-			"/agent/{id}":    {http.MethodGet, http.MethodPatch, http.MethodDelete},
-			"/frame":         {http.MethodPost},
-			"/frame/{id}":    {http.MethodGet, http.MethodPatch, http.MethodDelete},
-			"/opinion":       {http.MethodPost},
-			"/opinion/{id}":  {http.MethodGet, http.MethodPatch, http.MethodDelete},
-			"/relation":      {http.MethodPost},
-			"/relation/{id}": {http.MethodGet, http.MethodPatch, http.MethodDelete},
-			"/space":         {http.MethodPost},
-			"/space/{id}":    {http.MethodGet, http.MethodPatch, http.MethodDelete},
+			"/project":           {http.MethodGet, http.MethodPost},
+			"/project/state":     {http.MethodGet, http.MethodPost},
+			"/agent":             {http.MethodGet, http.MethodPost},
+			"/location":          {http.MethodGet, http.MethodPost},
+			"/location/state":    {http.MethodGet, http.MethodPost},
+			"/opinion":           {http.MethodGet, http.MethodPost},
+			"/opinion/state":     {http.MethodGet, http.MethodPost},
+			"/relation":          {http.MethodGet, http.MethodPost},
+			"/event":             {http.MethodPost},
+			"/event/{layername}": {http.MethodGet},
 		}
 		if len(document.Paths) != len(expectedPaths) {
 			t.Fatalf("documented path count = %d, want %d", len(document.Paths), len(expectedPaths))
@@ -78,12 +78,20 @@ func TestSwaggerServer(t *testing.T) {
 			}
 		}
 
-		for _, entity := range []string{"Agent", "Frame", "Opinion", "Relation", "Space"} {
-			for _, suffix := range []string{"Create", "Update", "Response"} {
-				name := "dto." + entity + suffix
-				if _, ok := document.Definitions[name]; !ok {
-					t.Errorf("schema %s is not documented", name)
-				}
+		definitions := []string{
+			"ProjectInitGetDTO", "ProjectInitPostDTO", "ProjectStateGetDTO", "ProjectStatePostDTO",
+			"AgentGetDTO", "AgentPostDTO",
+			"LocationGetDTO", "LocationPostDTO",
+			"LocationStateGetDTO", "LocationStatePostDTO",
+			"OpinionGetDTO", "OpinionPostDTO",
+			"OpinionStateGetDTO", "OpinionStatePostDTO",
+			"RelationStateGetDTO", "RelationStatePostDTO",
+			"EventGetDTO", "EventPostDTO",
+		}
+		for _, definition := range definitions {
+			name := "dto." + definition
+			if _, ok := document.Definitions[name]; !ok {
+				t.Errorf("schema %s is not documented", name)
 			}
 		}
 	})

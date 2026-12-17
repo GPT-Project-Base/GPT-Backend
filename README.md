@@ -1,6 +1,6 @@
 # GPT-Backend
 
-GPT-Backend is a Go HTTP API for agents, frames, opinions, relations, and spaces. It uses GORM with SQLite and listens on port `8080`.
+GPT-Backend is a Go HTTP API for projects, agents, locations, opinions, states, and events. It uses GORM with SQLite and listens on port `8080`.
 
 ## Run locally with Docker Compose
 
@@ -51,23 +51,41 @@ docker compose logs --follow backend
 
 ### Available endpoints
 
-Each model supports the following routes, where `<model>` is `agent`, `frame`, `opinion`, `relation`, or `space`:
+The API exposes the following JSON endpoints:
 
 ```text
-GET    /<model>/{id}
-POST   /<model>
-PATCH  /<model>/{id}
-DELETE /<model>/{id}
+GET  /project          # first project with initial data
+POST /project          # insert a project and nested initial data
+GET  /project/state    # all relation, opinion, and location states
+POST /project/state    # insert nested state data
+
+GET  /agent
+POST /agent
+GET  /location
+POST /location
+GET  /location/state
+POST /location/state
+GET  /opinion
+POST /opinion
+GET  /opinion/state
+POST /opinion/state
+GET  /relation
+POST /relation
+
+GET  /event/{layername}
+POST /event
 ```
 
-For example, create an agent and then retrieve it. The following command uses bash quoting and line continuations:
+Collection GET endpoints return `200` with `[]` when empty. Singular GET endpoints return `404` when no matching row exists. Successful POST requests return `201` with no body; malformed input or a failed insert returns `400`, with nested inserts rolled back transactionally.
+
+For example, create an agent and then list agents:
 
 ```sh
 curl -i -X POST http://localhost:8080/agent \
   -H 'Content-Type: application/json' \
-  -d '{"name":"Example","startPos":0,"willingness":1,"susceptibility":2,"opinions":[3],"confidence":[4]}'
+  -d '[{"id":1,"name":"Example","susceptibility":0.5,"willingness":0.25}]'
 
-curl -i http://localhost:8080/agent/1
+curl -i http://localhost:8080/agent
 ```
 
 On Windows, use one of these variants instead. In PowerShell:
